@@ -215,7 +215,7 @@ dialog.sheet{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%
 @media(min-width:680px){.top{border-radius:28px;margin:0;padding:22px 24px}.page{padding-top:28px}dialog.sheet{margin:auto;border-radius:26px}}
 @media(min-width:1000px){
   .app{display:grid;grid-template-columns:264px minmax(0,1fr)}
-  .side{display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100dvh;overflow:auto;padding:26px 16px 20px;background:var(--card);border-right:1px solid var(--line)}
+  .side{display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:26px 16px 20px;background:var(--card);border-right:1px solid var(--line)}
   .side a:not(.btn){display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:13px;font-weight:500;color:var(--mut)}.side a:not(.btn):hover{background:var(--sunk);color:var(--ink)}.side [aria-current]{background:var(--soft)!important;color:var(--brand-ink)!important;font-weight:600!important}.side a.logo:not(.btn){padding:0 10px 20px;color:var(--ink);font-weight:700;background:none}.side .btn{margin-bottom:12px}.side hr{border:0;border-top:1px solid var(--line);margin:10px 12px}.side .badge{margin-left:auto}
   .nav{display:none}.toast{left:calc(50% + 132px);bottom:28px}
   .page,.tabbed .page{padding:34px 36px 48px}.page.wide{max-width:1120px}.bar{padding:12px 36px 20px}
@@ -224,6 +224,7 @@ dialog.sheet{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%
   .btn:hover:not(:disabled){filter:brightness(1.07)}.rank:hover .grow>span:first-child,.op:hover .t,.way:not(.main):hover b,button.place:hover .grow{color:var(--brand-ink)}
   .gate{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.gate .art{border-radius:0;padding:48px}.gate .art h1{font-size:44px;max-width:14ch}.gate .body{justify-content:center;max-width:460px}.guil{width:760px;height:760px;right:-200px;top:-140px}
 }
+@media(min-width:1000px) and (max-height:860px){.side{padding:16px 16px 10px;gap:0}.side a:not(.btn){min-height:37px;font-size:15px}.side hr{margin:6px 12px}.side a.logo:not(.btn){padding-bottom:12px}.side .btn{min-height:46px;margin-bottom:8px}}
 @media(min-width:1000px){.app.solo{display:block}.app.solo .side{display:none}}
 @media(prefers-reduced-motion:reduce){*,::before,::after{transition:none!important;animation-duration:.01ms!important;animation-iteration-count:1!important}}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
