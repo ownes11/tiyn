@@ -2,6 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { blocks, digest, Names, nbsp } from '../../lib/ai';
 import { t } from '../../lib/i18n';
+import { isPreview } from '../../lib/platform';
 import { Mic } from '../Mic';
 import { useData, useDraft, useStore } from '../store';
 import { ask, forget, retry, stop, useClaude, useTalk, type Msg } from '../talk';
@@ -44,6 +45,15 @@ export function Ai() {
       <h2>{t('Спросите о своих деньгах обычными словами')}</h2>
       <p>{t('Помощник видит ваши траты, доходы, лимиты и регулярные платежи и отвечает по ним.')}</p>
     </section>
+  );
+  // На своём сайте Claude нет: для него нужен сервер с ключом
+  if (away && !isPreview) return (
+    <div className="page ai"><Top title={t('ИИ-помощник')} />
+      <section className="aihero">
+        <span className="orb"><Icon n="aiOn" s={30} /></span>
+        <h2>{t('ИИ-помощник на этом сайте не подключён')}</h2>
+        <p>{t('На готовые вопросы о тратах приложение отвечает само, по вашим операциям.')}</p>
+      </section>{chat}</div>
   );
   if (!list.length && (away || off)) return (
     <div className="page ai"><Top title={t('ИИ-помощник')} />{top}

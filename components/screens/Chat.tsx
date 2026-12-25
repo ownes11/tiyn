@@ -4,6 +4,7 @@ import { useData, useStore } from '../store';
 import { Head, Icon, useMask } from '../ui';
 import { QUESTIONS } from '../../lib/answers';
 import { t } from '../../lib/i18n';
+import { isPreview } from '../../lib/platform';
 
 export function Chat() {
   const { now } = useStore();
@@ -15,7 +16,7 @@ export function Chat() {
   return (
     <div className="page">
       <Head title={t('Вопросы о тратах')} to="more" />
-      <p className="info"><Icon n="info" s={20} /><span>{t('Здесь готовые вопросы: ответы приложение считает по вашим операциям, без ИИ. Свой вопрос можно задать ИИ-помощнику.')}</span></p>
+      <p className="info"><Icon n="info" s={20} /><span>{isPreview ? t('Здесь готовые вопросы: ответы приложение считает по вашим операциям, без ИИ. Свой вопрос можно задать ИИ-помощнику.') : t('Здесь готовые вопросы: ответы приложение считает по вашим операциям, без ИИ.')}</span></p>
       {asked.map((id, i) => {
         const x = QUESTIONS.find(q => q.id === id)!, a = x.run(ops, now);
         return (

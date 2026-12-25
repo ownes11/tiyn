@@ -1,6 +1,7 @@
 'use client';
 import { useEffect } from 'react';
 import { StoreProvider, useStore } from './store';
+import { BASE } from '../lib/platform';
 import { TABS, useRoute } from './route';
 import { Nav, Side } from './ui';
 import { Lock, Login, Welcome } from './screens/Login';
@@ -76,7 +77,7 @@ function Screens() {
 
 export default function App() {
   useEffect(() => {
-    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator && !process.env.NEXT_PUBLIC_PREVIEW) navigator.serviceWorker.register('/sw.js').catch(() => {});
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator && !process.env.NEXT_PUBLIC_PREVIEW) navigator.serviceWorker.register(BASE + '/sw.js').catch(() => {});
   }, []);
   return <StoreProvider><Screens /></StoreProvider>;
 }

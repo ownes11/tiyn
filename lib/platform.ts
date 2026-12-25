@@ -1,13 +1,15 @@
 /** Всё, что зависит от того, где открыто приложение: на своём сайте или одной страницей для показа */
 const PREVIEW = !!process.env.NEXT_PUBLIC_PREVIEW;
 export const isPreview = PREVIEW;
+/** Папка, в которой лежит сайт: на GitHub Pages это имя репозитория, на своём домене пусто */
+export const BASE = process.env.NEXT_PUBLIC_BASE ?? '';
 type Downloads = { save(f: { filename: string; data: string | Blob }): Promise<unknown> };
 type Host = { use(name: string): Promise<unknown>; };
 const host = () => (globalThis as { claude?: Host }).claude;
 
 /** Тяжёлые файлы распознавания лежат рядом с сайтом и загружаются, только когда понадобятся */
 export async function vendor(name: string): Promise<ArrayBuffer> {
-  const r = await fetch((PREVIEW ? 'vendor/' : '/vendor/') + name);
+  const r = await fetch((PREVIEW ? '' : BASE + '/') + 'vendor/' + name);
   if (!r.ok) throw new Error('vendor ' + r.status);
   return r.arrayBuffer();
 }
