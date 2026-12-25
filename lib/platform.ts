@@ -27,6 +27,11 @@ export async function saveFile(name: string, text: string, type: string): Promis
   return true;
 }
 
+/** Вопрос к Claude от имени того, кто открыл страницу. Есть только внутри Claude: на своём сайте для этого нужен сервер с ключом. */
+export type Ask = (input: { role: 'user' | 'assistant'; content: string }[], o: { cache: false; signal: AbortSignal; onText(x: { text: string }): void }) => Promise<{ text: string; truncated: boolean }>;
+let asker: Promise<Ask | null> | null = null;
+export const claude = () => (asker ??= ((host()?.use('sample') as Promise<Ask | null> | undefined) ?? Promise.resolve(null)).catch(() => null));
+
 /** Распознавание речи делает сам браузер. В Firefox и внутри некоторых приложений его нет. */
 export interface Recognizer { lang: string; interimResults: boolean; onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null; onerror: ((e: { error: string }) => void) | null; onend: (() => void) | null; start(): void; stop(): void }
 export function speech(): (new () => Recognizer) | null {

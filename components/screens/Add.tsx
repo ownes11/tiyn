@@ -1,38 +1,15 @@
 'use client';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo } from 'react';
 import { newId, useData, useDraft, useStore } from '../store';
 import { CatIcon, Chips, go, Icon, Way } from '../ui';
+import { Mic } from '../Mic';
 import { parseQuick } from '../../lib/quick';
 import { catsFor, SOURCES } from '../../lib/categories';
 import { plural, tenge } from '../../lib/format';
-import { speech, type Recognizer } from '../../lib/platform';
 import { t } from '../../lib/i18n';
 import type { Source } from '../../lib/types';
 
 interface Q { text: string; source: Source; cats: Record<number, string> }
-/** Кнопка микрофона. Там, где браузер не умеет распознавать речь, её просто нет. */
-function Mic({ onText }: { onText: (s: string) => void }) {
-  const { lang, say } = useStore();
-  const [can, setCan] = useState(false), [on, setOn] = useState(false);
-  const rec = useRef<Recognizer | null>(null);
-  useEffect(() => { setCan(!!speech()); return () => rec.current?.stop(); }, []);
-  if (!can) return null;
-  const toggle = () => {
-    if (on) return rec.current?.stop();
-    const r = new (speech()!)();
-    r.lang = lang === 'kk' ? 'kk-KZ' : 'ru-RU'; r.interimResults = true;
-    r.onresult = e => onText(Array.from(e.results, x => x[0].transcript).join(' ').trim());
-    r.onerror = e => {
-      if (e.error === 'not-allowed' || e.error === 'service-not-allowed' || e.error === 'audio-capture') { setCan(false); say(t('Микрофон здесь недоступен. Напишите словами или используйте микрофон на клавиатуре.')); }
-      else if (e.error !== 'aborted') say(t('Не расслышали. Попробуйте ещё раз.'));
-    };
-    r.onend = () => setOn(false);
-    rec.current = r; setOn(true);
-    try { r.start(); } catch { setOn(false); }
-  };
-  return <button className={on ? 'mic on' : 'mic'} onClick={toggle} aria-pressed={on} aria-label={on ? t('Остановить запись') : t('Сказать голосом')}><Icon n="mic" s={24} /></button>;
-}
-
 export function Add() {
   const { now, putOps, deleteOps, say } = useStore();
   const { profile } = useData();

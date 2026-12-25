@@ -7,6 +7,7 @@ import { setLang, t } from '../lib/i18n';
 import { applyTheme } from '../lib/theme';
 import { recognize, strangers } from '../lib/firms';
 import { loadRegister } from '../lib/register';
+import { forget } from './talk';
 
 interface Toast { text: string; undo?: () => void; label?: string }
 interface Store {
@@ -66,7 +67,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     timer.current = setTimeout(() => setToast(null), undo ? 6000 : 3000);
   }, []);
   const guard = (p: Promise<void> | undefined) => p?.catch(() => say(t('Не удалось сохранить на устройстве. После закрытия страницы изменения пропадут.')));
-  const show = (d: Data | null) => { latest.current = d; setData(d); };
+  const show = (d: Data | null) => { if (!d) forget(); latest.current = d; setData(d); };
   const nameOf = (phone: string) => known.list().find(k => k.phone === phone)?.name ?? '';
   const enter = async (phone: string) => {
     const r = new LocalRepo(phone);

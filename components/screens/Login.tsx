@@ -94,7 +94,7 @@ export function Welcome() {
     <Gate title={t('{0}, добро пожаловать', data!.profile.name)} text={t('Каждый тиын на счету')}>
       <ul className="points">{points.map(([icon, p]) => <li key={icon}><span className="round"><Icon n={icon} s={22} /></span>{p}</li>)}</ul>
       <label className="agree"><input id="agree" type="checkbox" checked={ok} onChange={e => setOk(e.target.checked)} />
-        <span>{t('Согласен(на) на обработку данных, которые я введу и загружу')}<small>{t('Это учебная версия. Данные остаются на этом устройстве.')}</small></span></label>
+        <span>{t('Согласен(на) на обработку данных, которые я введу и загружу')}<small>{t('Это учебная версия. Данные остаются на этом устройстве, пока вы сами не спросите ИИ-помощника.')}</small></span></label>
       <button className="btn" style={{ marginTop: 8 }} disabled={!ok} onClick={() => (canLock() ? setStep(2) : end())}>{t('Продолжить')}</button>
     </Gate>
   );

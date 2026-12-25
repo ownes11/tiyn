@@ -15,7 +15,7 @@ export function Chat() {
   return (
     <div className="page">
       <Head title={t('Вопросы о тратах')} to="more" />
-      <p className="info"><Icon n="info" s={20} /><span>{t('Здесь готовые вопросы: ответы приложение считает по вашим операциям, без ИИ. Свободного чата с ИИ пока нет.')}</span></p>
+      <p className="info"><Icon n="info" s={20} /><span>{t('Здесь готовые вопросы: ответы приложение считает по вашим операциям, без ИИ. Свой вопрос можно задать ИИ-помощнику.')}</span></p>
       {asked.map((id, i) => {
         const x = QUESTIONS.find(q => q.id === id)!, a = x.run(ops, now);
         return (
