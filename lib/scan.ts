@@ -31,13 +31,13 @@ export async function readQr(file: Blob): Promise<string[]> {
   return [];
 }
 
-/** Распознаёт текст чека на устройстве. Модель около 6 МБ, загружается один раз. */
+/** Распознаёт текст чека на устройстве. Модель и программа около 8 МБ, загружаются, только когда нужны. */
 export async function readPhoto(file: Blob, onStep: (part: number) => void): Promise<string> {
   onStep(0.02);
-  const [{ createWorker }, core, worker, rus, { c }] = await Promise.all([import('tesseract.js'), vendor('tesseract-core.js'), vendor('tesseract-worker.js'), vendor('rus.traineddata.bin'), toCanvas(file, 2000)]);
+  const [{ createWorker }, core, worker, rus, { c }] = await Promise.all([import('tesseract.js'), vendor('tesseract-core.js'), vendor('tesseract-worker.js'), vendor('rus.txt'), toCanvas(file, 2000)]);
   onStep(0.3);
   // Ядро, языковую модель и воркер склеиваем в один файл: тогда воркеру не нужно ничего догружать самому
-  const model = await new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.onerror = no; r.readAsDataURL(new Blob([rus])); });
+  const model = new TextDecoder().decode(rus);
   const give = `const RUS=Uint8Array.from(atob("${model}"),c=>c.charCodeAt(0)),net=self.fetch.bind(self);self.fetch=(u,o)=>/rus\\.traineddata/.test(u)?Promise.resolve(new Response(RUS)):net(u,o);\n`;
   const path = URL.createObjectURL(new Blob([give, core, '\n;', worker], { type: 'text/javascript' }));
   let fail: (e: unknown) => void = () => {};
