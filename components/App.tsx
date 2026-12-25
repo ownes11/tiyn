@@ -34,7 +34,7 @@ function useRoute() {
   return r;
 }
 
-const TABS = ['home', 'ops', 'add', 'stats', 'ai', 'more'];
+const TABS = ['home', 'ops', 'add', 'stats', 'ai'];
 function screenOf(route: string) {
   if (route === 'manual') return <Edit />;
   if (route.startsWith('edit-')) return <Edit key={route} id={route.slice(5)} />;
@@ -67,14 +67,16 @@ function Screens() {
   const inside = !!data?.profile.agreed && !locked;
   const screen = locked ? <Lock /> : !data ? <Login /> : !data.profile.agreed ? <Welcome /> : screenOf(route);
   // Незнакомый адрес открывает главную, поэтому и меню отмечает главную
-  const known = /^(manual|edit-|report-|toi|cash|limits|profile|upload|review|people|receipt|plans|alerts|chat)/.test(route), at = TABS.includes(route) ? route : known ? '' : 'home';
+  const known = /^(manual|edit-|report-|toi|cash|limits|profile|upload|review|people|receipt|plans|alerts|chat|more)/.test(route), at = TABS.includes(route) ? route : known ? '' : 'home';
+  // Из профиля удобно сразу перейти в другой раздел, поэтому меню внизу остаётся
+  const menu = inside && (!!at || route === 'more');
   const side = at || (route.startsWith('toi') ? 'toi' : route.startsWith('cash') ? 'cash' : route.startsWith('report') ? 'stats' : route.startsWith('edit') ? 'ops' : ['manual', 'receipt'].includes(route) ? 'add' : route);
   return (
     <div className={inside ? 'app' : 'app solo'} key={lang}>
       {inside && <Side at={side} />}
-      <main className={inside && at ? 'phone tabbed' : 'phone'}>
+      <main className={menu ? 'phone tabbed' : 'phone'}>
         {screen}
-        {inside && at && <Nav at={at} />}
+        {menu && <Nav at={at} />}
         <div className="toast" role="status">
           {toast && <div><span>{toast.text}</span>{toast.undo && <button onClick={toast.undo}>{toast.label}</button>}</div>}
         </div>

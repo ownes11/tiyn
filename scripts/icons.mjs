@@ -2,7 +2,7 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 /** Имя в приложении → значок Phosphor. Вид: regular — обычный, bold — жирный контур, fill — залитый */
 const UI = {
-  home: 'house', homeOn: 'house:fill', list: 'list-bullets', listOn: 'list-bullets:fill', chart: 'chart-bar', chartOn: 'chart-bar:fill', more: 'squares-four', moreOn: 'squares-four:fill',
+  home: 'house', homeOn: 'house:fill', list: 'list-bullets', listOn: 'list-bullets:fill', chart: 'chart-bar', chartOn: 'chart-bar:fill', more: 'squares-four',
   plus: 'plus:bold', left: 'caret-left:bold', right: 'caret-right:bold', down: 'caret-down:bold', x: 'x:bold', check: 'check:bold', search: 'magnifying-glass', filter: 'sliders-horizontal',
   eye: 'eye', eyeOff: 'eye-slash', bell: 'bell', qr: 'qr-code', file: 'file-text', cash: 'money-wavy', wallet: 'wallet', up: 'trend-up', downTrend: 'trend-down', warn: 'warning', cal: 'calendar-dots', user: 'user', users: 'users-three',
   mic: 'microphone', upload: 'upload-simple', download: 'download-simple', camera: 'camera', image: 'image', repeat: 'repeat', lock: 'lock-key', gear: 'gear-six', sun: 'sun', moon: 'moon', auto: 'circle-half', globe: 'globe-simple', trash: 'trash',

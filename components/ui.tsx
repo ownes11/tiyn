@@ -42,11 +42,19 @@ const ROSE = Array.from({ length: 16 }, (_, k) => {
 }).join('');
 export const Guilloche = () => <svg className="guil" viewBox="0 0 400 400" aria-hidden="true"><path d={ROSE} /></svg>;
 
-export function Head({ title, to, right }: { title: string; to: string; right?: ReactNode }) {
+/** Значок профиля в правом верхнем углу каждой страницы: ведёт в профиль и ко всем разделам */
+export function Me({ news = true }: { news?: boolean }) {
+  const name = useStore().data?.profile.name ?? '', b = useBadges(), fresh = b.sort + (news ? b.news : 0) > 0;
+  return <a className="mebtn" href="#more" aria-label={t('Профиль и все разделы') + (fresh ? ', ' + t('есть новое') : '')}><span className="ava">{name.charAt(0)}</span>{fresh && <i className="spot" />}</a>;
+}
+/** Верх страниц из главного меню */
+export const Top = ({ title }: { title: string }) => <header className="row tophead"><h1>{title}</h1><Me /></header>;
+/** Верх остальных страниц: «Назад», название и значок профиля */
+export function Head({ title, to, right, me = true }: { title: string; to: string; right?: ReactNode; me?: boolean }) {
   return (
     <header className="head">
       <button className="ico" onClick={() => back(to)} aria-label={t('Назад')}><Icon n="left" s={20} /></button>
-      <h1>{title}</h1>{right}
+      <h1>{title}</h1>{right}{me && <Me />}
     </header>
   );
 }
@@ -158,14 +166,13 @@ export const SERVICES = [
 ] as const;
 
 export function Nav({ at }: { at: string }) {
-  const { news, sort } = useBadges();
-  const items = [['home', t('Главная')], ['ops', t('Операции')], ['add', t('Добавить')], ['stats', t('Аналитика')], ['ai', t('ИИ')], ['more', t('Ещё')]] as const;
-  const icon = { home: 'home', ops: 'list', add: 'plus', stats: 'chart', ai: 'ai', more: 'more' };
+  const items = [['home', t('Главная')], ['ops', t('Операции')], ['add', t('Добавить')], ['stats', t('Аналитика')], ['ai', t('ИИ')]] as const;
+  const icon = { home: 'home', ops: 'list', add: 'plus', stats: 'chart', ai: 'ai' };
   return (
     <nav className="nav" aria-label={t('Главное меню')}>
       {items.map(([to, name]) => (
         <a key={to} href={'#' + to} aria-current={at === to ? 'page' : undefined} className={to === 'add' ? 'add' : ''} aria-label={to === 'add' ? name : to === 'ai' ? t('ИИ-помощник') : undefined}>
-          {to === 'add' ? <span><Icon n="plus" s={24} /></span> : <><Icon n={icon[to] + (at === to ? 'On' : '')} />{name}{to === 'more' && news + sort > 0 && <i className="spot" />}</>}
+          {to === 'add' ? <span><Icon n="plus" s={24} /></span> : <><Icon n={icon[to] + (at === to ? 'On' : '')} />{name}</>}
         </a>
       ))}
     </nav>

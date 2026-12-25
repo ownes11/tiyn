@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { useData, useStore } from '../store';
-import { go, Guilloche, Icon, openOps, OpRow, Pace, Rank, useBadges, useMask, useMoney, Way } from '../ui';
+import { go, Guilloche, Icon, Me, openOps, OpRow, Pace, Rank, useBadges, useMask, useMoney, Way } from '../ui';
 import { addMonths, dayShort, monthLabel, monthName, monthOf } from '../../lib/dates';
 import { allowance, byCat, bySource, counted, delta, inMonth, sum } from '../../lib/stats';
 import { cat, SOURCES } from '../../lib/categories';
@@ -35,10 +35,10 @@ export function Home() {
 
   const hello = (
     <div className="row">
-      <a className="me" href="#profile" aria-label={t('Настройки')}><span className="ava" style={{ width: 44, height: 44, fontSize: 18 }}>{profile.name.charAt(0)}</span><span><small>Сәлем,</small><b>{profile.name}</b></span></a>
+      <span className="me"><small>Сәлем,</small><b>{profile.name}</b></span>
       <span className="row" style={{ gap: 8 }}>
         {ops.length > 0 && <button className="hbtn" aria-pressed={profile.hideSums} aria-label={profile.hideSums ? t('Показать суммы') : t('Скрыть суммы')} onClick={() => setProfile({ hideSums: !profile.hideSums })}><Icon n={profile.hideSums ? 'eyeOff' : 'eye'} s={22} /></button>}
-        <a className="hbtn" href="#alerts" aria-label={t('Уведомления') + (news ? ': ' + news : '')}><Icon n="bell" s={22} />{news > 0 && <i>{news}</i>}</a>
+        <a className="hbtn" href="#alerts" aria-label={t('Уведомления') + (news ? ': ' + news : '')}><Icon n="bell" s={22} />{news > 0 && <i>{news}</i>}</a><Me news={false} />
       </span>
     </div>
   );

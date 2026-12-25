@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useData, useStore } from '../store';
-import { Blank, go, Icon, openOps, Rank, Seg, useMoney, Way } from '../ui';
+import { Blank, go, Icon, openOps, Rank, Seg, Top, useMoney, Way } from '../ui';
 import { addDays, addMonths, dayMonth, daysBetween, daysIn, monthLabel, monthOf, monthShort, weekday, weekStart } from '../../lib/dates';
 import { between, biggest, byCat, bySource, counted, delta, inMonth, sum, topDay } from '../../lib/stats';
 import { lastMonth } from '../../lib/insights';
@@ -51,7 +51,7 @@ export function Stats() {
 
   return (
     <div className="page wide">
-      <h1>{t('Аналитика')}</h1>
+      <Top title={t('Аналитика')} />
       <Seg label={t('Период')} value={p} onPick={v => { setP(v); setAt(start(v)); setFull(false); }} items={[['week', t('Неделя')], ['month', t('Месяц')], ['year', t('Год')]]} />
       <div className="period"><button className="ico" disabled={from <= first} onClick={() => step(1)} aria-label={t('Предыдущий период')}><Icon n="left" s={18} /></button><b aria-live="polite">{label}</b><button className="ico" disabled={!at} onClick={() => step(-1)} aria-label={t('Следующий период')}><Icon n="right" s={18} /></button></div>
       <div className="cols"><div>

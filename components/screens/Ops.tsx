@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { useData, useStore } from '../store';
-import { Blank, CatIcon, Chips, go, Icon, OpRow, preset, Sheet, useMoney } from '../ui';
+import { Blank, CatIcon, Chips, go, Icon, OpRow, preset, Sheet, Top, useMoney } from '../ui';
 import { addMonths, dayLabel, monthLabel, monthOf, span } from '../../lib/dates';
 import { cat, IN, OUT, SOURCES } from '../../lib/categories';
 import { counted, sum } from '../../lib/stats';
@@ -45,7 +45,7 @@ export function Ops() {
 
   return (
     <div className="page">
-      <h1>{t('Операции')}</h1>
+      <Top title={t('Операции')} />
       <div className="inline"><div className="search"><Icon n="search" s={20} /><input id="search" type="search" aria-label={t('Поиск')} placeholder={t('Magnum, такси, кафе…')} value={q} onChange={e => setQ(e.target.value)} /></div>
         <button className="filter" onClick={() => setOpen(true)} aria-label={t('Фильтры') + (active.length ? ': ' + active.length : '')}><Icon n="filter" s={22} />{active.length > 0 && <i>{active.length}</i>}</button></div>
       {active.length > 0 && <div className="chips">{active.map(([n, off]) => <button key={n} className="chip on" onClick={off} aria-label={t('Убрать фильтр: {0}', n)}>{n}<Icon n="x" s={14} /></button>)}</div>}

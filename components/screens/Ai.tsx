@@ -5,7 +5,7 @@ import { t } from '../../lib/i18n';
 import { Mic } from '../Mic';
 import { useData, useDraft, useStore } from '../store';
 import { ask, forget, retry, stop, useClaude, useTalk, type Msg } from '../talk';
-import { Icon, Sheet, Way } from '../ui';
+import { Icon, Sheet, Top, Way } from '../ui';
 
 const ASKS = ['На что уходит больше всего?', 'На чём я могу сэкономить?', 'Почему расходы выросли?', 'Хватит ли денег до конца месяца?', 'Можно купить телефон за 250 000 ₸?'];
 const WHY: Record<string, string> = {
@@ -46,17 +46,17 @@ export function Ai() {
     </section>
   );
   if (!list.length && (away || off)) return (
-    <div className="page ai"><h1>{t('ИИ-помощник')}</h1>{top}
+    <div className="page ai"><Top title={t('ИИ-помощник')} />{top}
       <p className="verdict bad" role="status"><Icon n="info" s={20} /><span>{away ? t('Здесь помощник недоступен. Он работает, когда Tiyn открыт на сайте или в приложении Claude и вы вошли в свой аккаунт.') : t('Вы не разрешили Tiyn обращаться к Claude. Если передумали, обновите страницу и спросите ещё раз.')}</span></p>
       {chat}</div>
   );
   if (!ops.length) return (
-    <div className="page ai"><h1>{t('ИИ-помощник')}</h1>{top}
+    <div className="page ai"><Top title={t('ИИ-помощник')} />{top}
       <Way solo to="upload" icon="file" title={t('Сначала загрузите выписку')} hint={t('Помощник отвечает по вашим операциям, а их пока нет')} /></div>
   );
   return (
     <div className="page ai">
-      <div className="row"><h1>{t('ИИ-помощник')}</h1>{list.length > 0 && <button className="textbtn fresh" onClick={() => { forget(); field.current?.focus(); }}>{t('Начать заново')}</button>}</div>
+      <Top title={t('ИИ-помощник')} />
       {list.length > 0 ? <div className="talk">
         {list.map(m => (
           <section className="turn" key={m.id} ref={m === last ? turn : undefined}>
@@ -72,6 +72,7 @@ export function Ai() {
           </section>
         ))}
         {!busy && last?.state === 'done' && <p className="info"><Icon n="info" s={20} /><span>{t('Помощник может ошибиться. Важные суммы проверьте в «Операциях».')}</span></p>}
+        {!busy && <button className="textbtn fresh" onClick={() => { forget(); field.current?.focus(); }}>{t('Начать заново')}</button>}
       </div> : <>{top}
         <div className="tryask" role="group" aria-label={t('Примеры вопросов')}>{ASKS.map(x => <button key={x} onClick={() => send(t(x))}>{t(x).replace(/(\d) (?=\d|₸)/g, '$1\u00a0')}</button>)}</div>
         <div className="info"><Icon n="shield" s={20} /><span>{t('Отвечает Claude, модель компании Anthropic. С вопросом туда уходит сводка: суммы, названия магазинов и ИП, лимиты и последние 150 операций. Имена людей, телефон, номера карт и файлы выписок не отправляются.')} <button className="link2 bare" onClick={() => setLook(true)}>{t('Показать, что отправится')}</button></span></div>

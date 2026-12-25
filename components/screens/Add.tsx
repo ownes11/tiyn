@@ -1,7 +1,7 @@
 'use client';
 import { useMemo } from 'react';
 import { newId, useData, useDraft, useStore } from '../store';
-import { CatIcon, Chips, go, Icon, Way } from '../ui';
+import { CatIcon, Chips, go, Icon, Top, Way } from '../ui';
 import { Mic } from '../Mic';
 import { parseQuick } from '../../lib/quick';
 import { catsFor, SOURCES } from '../../lib/categories';
@@ -25,7 +25,7 @@ export function Add() {
   };
   return (
     <div className="page">
-      <h1>{t('Добавить')}</h1>
+      <Top title={t('Добавить')} />
       <Way main to="upload" icon="file" title={t('Выписки из банка (PDF)')} hint={t('Kaspi и Halyk сразу. Все операции и полный разбор месяца')} />
       <Way solo to="receipt" icon="qr" title={t('Чек')} hint={t('QR-код или фото: сумма, дата и товары')} />
       <section className="card stack">
