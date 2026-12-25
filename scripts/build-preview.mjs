@@ -5,7 +5,10 @@ import { THEME_SCRIPT } from '../lib/theme.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const r = await build({ entryPoints: ['scripts/preview.tsx'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2022', jsx: 'automatic', charset: 'utf8',
   logOverride: { 'empty-import-meta': 'silent' }, external: ['module', 'fs', 'path', 'crypto'],
-  define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_PREVIEW': '"1"' } });
+  define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_PREVIEW': '"1"', 'process.env.NEXT_PUBLIC_BASE': '""' } });
+// В браузере нет process: одна забытая переменная оставляет пустую страницу
+const forgotten = r.outputFiles[0].text.match(/process\.env\.(NEXT_PUBLIC|SITE)_\w+/);
+if (forgotten) throw new Error('Добавьте в define: ' + forgotten[0]);
 const js = r.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const css = readFileSync('app/globals.css', 'utf8');
 mkdirSync('dist', { recursive: true });
