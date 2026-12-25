@@ -6,7 +6,15 @@ create table public.profiles (
   agreed_at  timestamptz,
   hide_sums  boolean not null default false,
   limits     jsonb not null default '{"total":0,"cats":{}}',
-  rules      jsonb not null default '{}'
+  rules      jsonb not null default '{}',
+  statements jsonb not null default '[]',
+  plans      jsonb not null default '[]',
+  parties    jsonb not null default '[]',
+  rates      jsonb not null default '{}',
+  removed    text[] not null default '{}',
+  not_plans  text[] not null default '{}',
+  seen       text[] not null default '{}',
+  off        text[] not null default '{}'
 );
 
 create table public.operations (
@@ -14,13 +22,20 @@ create table public.operations (
   id         text not null,
   kind       text not null check (kind in ('out', 'in')),
   title      text not null check (char_length(title) between 1 and 60),
-  amount     bigint not null check (amount > 0),
+  amount     numeric(14, 2) not null check (amount > 0),
   cat        text not null,
   source     text not null check (source in ('cash', 'kaspi', 'halyk')),
   date       date not null,
   note       text not null default '',
   excluded   boolean not null default false,
   demo       boolean not null default false,
+  own        text check (own in ('own', 'loan', 'cashin', 'refund')),
+  stmt       text,
+  raw        text,
+  orig       text,
+  items      jsonb,
+  url        text check (url ~ '^https?://'),
+  wallet     text,
   created_at timestamptz not null default now(),
   primary key (user_id, id)
 );

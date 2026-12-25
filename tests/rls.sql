@@ -9,11 +9,13 @@ insert into auth.users values ('00000000-0000-0000-0000-00000000000a'), ('000000
 
 set role authenticated;
 set app.uid = '00000000-0000-0000-0000-00000000000a';
-insert into operations (id, kind, title, amount, cat, source, date) values ('1', 'out', 'Такси', 1500, 'transport', 'cash', '2026-12-25');
+insert into operations (id, kind, title, amount, cat, source, date, own, stmt, items, url) values ('1', 'out', 'Такси', 1500.50, 'transport', 'cash', '2026-12-25', 'refund', 'kaspi-1', '[{"name":"Поездка","sum":1500.5}]', 'https://example.kz/?s=1500.50');
+insert into profiles (name, statements, removed) values ('А', '[{"id":"kaspi-1"}]', '{x}');
 set app.uid = '00000000-0000-0000-0000-00000000000b';
 insert into operations (id, kind, title, amount, cat, source, date) values ('1', 'out', 'Кофе', 900, 'cafe', 'cash', '2026-12-25');
 do $$ declare n int; begin
   if (select count(*) from operations) <> 1 or (select title from operations) <> 'Кофе' then raise exception 'видны чужие операции'; end if;
+  if (select count(*) from profiles) <> 0 then raise exception 'виден чужой профиль'; end if;
   update operations set amount = 1 where title = 'Такси'; get diagnostics n = row_count;
   if n <> 0 then raise exception 'изменена чужая операция'; end if;
   delete from operations where title = 'Такси'; get diagnostics n = row_count;

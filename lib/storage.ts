@@ -1,4 +1,4 @@
-import type { Data, Op, Profile } from './types.ts';
+import { blankProfile, type Data, type Lang, type Op, type Profile } from './types.ts';
 
 /**
  * Хранилище приложения. Сейчас данные лежат в браузере (LocalRepo).
@@ -12,7 +12,7 @@ export interface Repo {
   clear(): Promise<void>;
 }
 
-const SESSION = 'tiyn:session';
+const SESSION = 'tiyn:session', LANG = 'tiyn:lang';
 const key = (phone: string) => 'tiyn:v1:' + phone;
 
 export const session = {
@@ -22,6 +22,18 @@ export const session = {
   },
 };
 
+export const savedLang = {
+  get(): Lang { try { return localStorage.getItem(LANG) === 'kk' ? 'kk' : 'ru'; } catch { return 'ru'; } },
+  set(l: Lang) { try { localStorage.setItem(LANG, l); } catch { /* память недоступна */ } },
+};
+
+/** Данные, сохранённые прошлой версией, дополняем новыми полями */
+function upgrade(d: Data): Data {
+  const c = (x: string) => (x === 'clothes' ? 'shop' : x), keys = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [c(k), v]));
+  const p = { ...blankProfile(d.profile.name, d.profile.phone), ...d.profile };
+  return { ops: d.ops.map(o => (o.cat === 'clothes' ? { ...o, cat: 'shop' } : o)), profile: { ...p, limits: { ...p.limits, cats: keys(p.limits.cats) }, rules: Object.fromEntries(Object.entries(p.rules).map(([k, v]) => [k, c(v)])) } };
+}
+
 export class LocalRepo implements Repo {
   private phone: string;
   constructor(phone: string) { this.phone = phone; }
@@ -30,7 +42,7 @@ export class LocalRepo implements Repo {
     return raw ? (JSON.parse(raw) as Data) : null;
   }
   private write(d: Data) { localStorage.setItem(key(this.phone), JSON.stringify(d)); }
-  async load() { return this.read(); }
+  async load() { const d = this.read(); return d && upgrade(d); }
   async saveProfile(profile: Profile) { this.write({ ops: this.read()?.ops ?? [], profile }); }
   async putOps(ops: Op[]) {
     const d = this.read();

@@ -15,7 +15,10 @@ export function demoOps(now: string): Op[] {
     const wd = parse(d).getDay(), day = Number(d.slice(8));
     const work = wd > 0 && wd < 6;
     if (day === 1) add(d, 'Домашний интернет', 'phone', 'kaspi', 7900);
-    if (day === 3) add(d, 'Beeline', 'phone', 'halyk', 3990);
+    if (day === 3) add(d, 'Beeline', 'phone', 'halyk', monthOf(d) < addMonths(monthOf(now), -1) ? 3490 : 3990);
+    if (day === 12) add(d, 'Netflix', 'subs', 'halyk', 4490);
+    if (day === 15) add(d, 'Снятие наличных', 'withdraw', 'kaspi', 50000);
+    if (day === 7) add(d, 'Комиссия за перевод', 'fee', 'kaspi', 200);
     if (day === 5) add(d, 'Перевод: Мама', 'transfer', 'kaspi', 30000);
     if (day === 10) add(d, 'Зарплата', 'salary', 'halyk', 450000, 'in');
     if (day === 22) add(d, 'Подработка', 'side', 'kaspi', between(20000, 40000, 1000), 'in');
@@ -28,9 +31,11 @@ export function demoOps(now: string): Op[] {
     if (wd === 0 && rnd() < 0.7) add(d, 'Зелёный базар', 'market', 'cash', between(4000, 9000, 100));
     if (rnd() < 0.05) add(d, 'Аптека', 'health', 'halyk', between(1500, 7500));
     if (wd === 5 && rnd() < 0.5) add(d, 'Перевод: Ержан К.', 'transfer', 'kaspi', between(3000, 8000, 500));
+    if (day === 17 && monthOf(d) === addMonths(monthOf(now), -1)) { add(d, 'Перевод: Дамир А.', 'debt', 'kaspi', 25000); add(d, 'Перевод: Алия С.', 'gift', 'kaspi', 30000, 'out', 'Свадьба'); }
     if (wd === 6 && rnd() < 0.35) add(d, 'Кино', 'fun', 'halyk', between(2500, 5500, 100));
-    if (rnd() < 0.02) add(d, 'Одежда', 'clothes', 'kaspi', between(12000, 32000, 100));
+    if (rnd() < 0.02) add(d, 'Одежда', 'shop', 'kaspi', between(12000, 32000, 100));
   }
   return ops;
 }
 export const demoLimits: Limits = { total: 300000, cats: { food: 100000, cafe: 60000, transport: 40000, fun: 20000, phone: 12000 } };
+export const sameLimits = (l: Limits) => JSON.stringify(l) === JSON.stringify(demoLimits);

@@ -1,9 +1,10 @@
 import { guess } from './categories.ts';
 import type { Kind } from './types.ts';
+import { spoken } from './spoken.ts';
 
 export interface Draft { title: string; amount: number; kind: Kind; cat: string }
 
-const AMOUNT = /(\d{1,3}(?:[ \u00a0]\d{3})+(?!\d)|\d+(?:[.,]\d+)?)\s*(тысячи|тысяча|тысяч|тыс\.?|тыщ[аи]?|к(?![\p{L}])|k(?![\p{L}]))?\s*(тенге|тг\.?(?![\p{L}])|₸)?/giu;
+const AMOUNT = /(\d{1,3}(?:[ \u00a0]\d{3})+(?!\d)|\d+(?:[.,]\d+)?)\s*(тысячи|тысяча|тысяч|тысячу|тыс\.?|тыщ[аи]?|мың|к(?![\p{L}])|k(?![\p{L}]))?\s*(тенге|теңге|тг\.?(?![\p{L}])|₸)?/giu;
 
 const clean = (s: string) => {
   const t = s.replace(/^[\s,.;:–—-]+|[\s,.;:–—-]+$/g, '').replace(/^(и|за|на)\s+/i, '').replace(/\s+(за|на|по|и)$/i, '').replace(/\s+/g, ' ').trim();
@@ -14,8 +15,9 @@ const clean = (s: string) => {
 export function parseQuick(text: string, rules: Record<string, string> = {}): Draft[] {
   const out: Draft[] = [];
   let carry = '';
+  text = spoken(text);
   // Запятая между цифрами («1,5 тысячи») не разделяет записи
-  for (const part of text.split(/\n|;|,(?!\d)|\s+и\s+/i)) {
+  for (const part of text.split(/\n|;|,(?!\d)|\s+(?:и|және|мен)\s+/i)) {
     const seg = part.trim();
     if (!seg) continue;
     const found: { start: number; end: number; value: number }[] = [];

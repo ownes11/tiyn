@@ -11,6 +11,15 @@ import { Stats } from './screens/Stats';
 import { LimitsScreen } from './screens/Limits';
 import { Chat } from './screens/Chat';
 import { ProfileScreen } from './screens/Profile';
+import { Upload } from './screens/Upload';
+import { ReportScreen } from './screens/Report';
+import { Review } from './screens/Review';
+import { People } from './screens/People';
+import { ReceiptScreen } from './screens/Receipt';
+import { Plans } from './screens/Plans';
+import { Toi } from './screens/Toi';
+import { Cash } from './screens/Cash';
+import { Alerts } from './screens/Alerts';
 
 function useRoute() {
   const [r, set] = useState('home');
@@ -24,7 +33,7 @@ function useRoute() {
 }
 
 function Screens() {
-  const { ready, data, toast } = useStore();
+  const { ready, data, toast, lang } = useStore();
   const route = useRoute();
   if (!ready) return <main className="phone" aria-busy="true" />;
   let screen, tab = true;
@@ -34,13 +43,22 @@ function Screens() {
   else if (route.startsWith('edit-')) { screen = <Edit key={route} id={route.slice(5)} />; tab = false; }
   else if (route === 'limits') { screen = <LimitsScreen />; tab = false; }
   else if (route === 'profile') { screen = <ProfileScreen />; tab = false; }
+  else if (route === 'upload') { screen = <Upload />; tab = false; }
+  else if (/^report-\d{4}-\d\d$/.test(route)) { screen = <ReportScreen key={route} month={route.slice(7)} />; tab = false; }
+  else if (route === 'review') { screen = <Review />; tab = false; }
+  else if (route === 'people') { screen = <People />; tab = false; }
+  else if (route === 'receipt') { screen = <ReceiptScreen />; tab = false; }
+  else if (route === 'plans') { screen = <Plans />; tab = false; }
+  else if (route === 'toi' || route === 'toi-debt') { screen = <Toi key={route} tab={route === 'toi' ? 'toi' : 'debt'} />; tab = false; }
+  else if (route.startsWith('cash')) { screen = <Cash key={route} id={route.slice(5)} />; tab = false; }
+  else if (route === 'alerts') { screen = <Alerts />; tab = false; }
   else if (route === 'ops') screen = <Ops />;
   else if (route === 'add') screen = <Add />;
   else if (route === 'stats') screen = <Stats />;
   else if (route === 'chat') screen = <Chat />;
   else screen = <Home />;
   return (
-    <main className={tab ? 'phone tabbed' : 'phone'}>
+    <main key={lang} className={tab ? 'phone tabbed' : 'phone'}>
       {screen}
       {tab && <Nav at={['ops', 'add', 'stats', 'chat'].includes(route) ? route : 'home'} />}
       <div className={tab ? 'toast up' : 'toast'} role="status">
