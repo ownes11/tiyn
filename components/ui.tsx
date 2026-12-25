@@ -159,12 +159,12 @@ export const SERVICES = [
 
 export function Nav({ at }: { at: string }) {
   const { news, sort } = useBadges();
-  const items = [['home', t('Главная')], ['ops', t('Операции')], ['add', t('Добавить')], ['stats', t('Аналитика')], ['more', t('Ещё')]] as const;
-  const icon = { home: 'home', ops: 'list', add: 'plus', stats: 'chart', more: 'more' };
+  const items = [['home', t('Главная')], ['ops', t('Операции')], ['add', t('Добавить')], ['stats', t('Аналитика')], ['ai', t('ИИ')], ['more', t('Ещё')]] as const;
+  const icon = { home: 'home', ops: 'list', add: 'plus', stats: 'chart', ai: 'ai', more: 'more' };
   return (
     <nav className="nav" aria-label={t('Главное меню')}>
       {items.map(([to, name]) => (
-        <a key={to} href={'#' + to} aria-current={at === to ? 'page' : undefined} className={to === 'add' ? 'add' : ''} aria-label={to === 'add' ? name : undefined}>
+        <a key={to} href={'#' + to} aria-current={at === to ? 'page' : undefined} className={to === 'add' ? 'add' : ''} aria-label={to === 'add' ? name : to === 'ai' ? t('ИИ-помощник') : undefined}>
           {to === 'add' ? <span><Icon n="plus" s={24} /></span> : <><Icon n={icon[to] + (at === to ? 'On' : '')} />{name}{to === 'more' && news + sort > 0 && <i className="spot" />}</>}
         </a>
       ))}
@@ -179,7 +179,7 @@ export function Side({ at }: { at: string }) {
     <nav className="side" aria-label={t('Главное меню')}>
       <a className="logo" href="#home"><Logo />Tiyn</a>
       <a className="btn" href="#add"><Icon n="plus" s={18} />{t('Добавить')}</a>
-      {link('home', 'home', t('Главная'))}{link('ops', 'list', t('Операции'))}{link('stats', 'chart', t('Аналитика'))}
+      {link('home', 'home', t('Главная'))}{link('ops', 'list', t('Операции'))}{link('stats', 'chart', t('Аналитика'))}{link('ai', 'ai', t('ИИ-помощник'))}
       {SERVICES.map(([id, , list]) => <div key={id}><hr />{list.map(x => link(x[0], x[1], t(x[3])))}</div>)}
     </nav>
   );

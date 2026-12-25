@@ -168,7 +168,7 @@ summary::-webkit-details-marker{display:none}.fold summary{cursor:pointer;list-s
 /* Нижние панели */
 .bar{position:sticky;bottom:0;z-index:5;width:100%;max-width:640px;margin:0 auto;background:var(--bg);padding:12px var(--gut) calc(12px + var(--safe))}
 .bar.two{display:grid}
-.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:1fr 1.25fr 60px 1.1fr .95fr;padding:8px 6px calc(8px + var(--safe))}
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(2,auto) 60px repeat(3,auto);padding:8px 6px calc(8px + var(--safe))}.nav a{min-width:44px}
 .nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:13px;font-weight:500;letter-spacing:-.01em;color:var(--mut);min-height:50px;border-radius:12px}.nav [aria-current]{color:var(--brand-ink);font-weight:600}
 .nav .add span{width:52px;height:46px;border-radius:16px;background:var(--brand);color:var(--on-brand);display:flex;align-items:center;justify-content:center}
 .side{display:none}
@@ -199,6 +199,12 @@ dialog.sheet{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%
 .lim{display:flex;flex-direction:column;gap:6px}.lim .st{font-weight:500;color:var(--brand-ink)}.lim.near .st{color:var(--amber)}.lim.near .track i{background:var(--amber-line)}.lim.over .st{color:var(--red)}.lim.over .track i{background:var(--red-fill)}
 .qa{display:flex;flex-direction:column;gap:10px}.ask{align-self:flex-end;background:var(--brand);color:var(--on-brand);border-radius:18px 18px 5px 18px;padding:10px 15px;max-width:85%}.qa .card{align-self:flex-start;width:94%;border-radius:5px 20px 20px 20px}
 .rows{margin-top:8px}.rows>div{display:flex;align-items:center;gap:10px;padding:9px 0}.rows>div+div{border-top:1px solid var(--line)}.rows>div>b{white-space:nowrap}.qa .note{margin-top:10px}
+.mock{display:inline-block;vertical-align:middle;margin-left:10px;padding:4px 11px;border-radius:10px;background:var(--amber-soft);color:var(--amber);font-size:14px;font-weight:600;letter-spacing:0}
+.aihero{background:var(--hero);color:#fff;border-radius:24px;padding:22px 20px;display:flex;flex-direction:column;align-items:flex-start;gap:10px}.aihero h2{font-size:22px;letter-spacing:-.02em;line-height:1.2;margin-top:4px}.aihero p{color:var(--hero-mut)}
+.orb{flex:none;width:52px;height:52px;border-radius:17px;background:var(--mint);color:#07392D;display:flex;align-items:center;justify-content:center}.orb.small{width:30px;height:30px;border-radius:10px;background:var(--hero);color:var(--mint)}
+.talk{display:flex;flex-direction:column;gap:12px}.talk .ask{margin:0}.reply{display:flex;gap:8px;align-items:flex-start}.reply .card{border-radius:5px 20px 20px 20px;flex:1}
+.tryask{display:flex;flex-wrap:wrap;gap:8px}.tryask button{min-height:44px;border:1px solid var(--line);border-radius:14px;background:var(--card);padding:8px 14px;font-size:15px;font-weight:500;text-align:left}
+.composer{position:sticky;bottom:calc(66px + var(--safe));z-index:4;padding:10px 0 12px;background:linear-gradient(transparent,var(--bg) 10px)}.composer button{width:100%;min-height:56px;display:flex;align-items:center;gap:12px;border:1px dashed var(--h3);border-radius:18px;background:var(--card);color:var(--mut);padding:0 8px 0 18px;text-align:left}.composer i{width:40px;height:40px;border-radius:13px;background:var(--sunk);color:var(--mut);display:flex;align-items:center;justify-content:center}
 .asks{display:flex;flex-direction:column;gap:8px}.asks button{min-height:52px;text-align:left;border:0;border-radius:16px;background:var(--card);padding:8px 16px;font-weight:500}.asks .clear2{background:none;color:var(--mut);text-align:center}.end{scroll-margin-bottom:120px}
 .dropzone{position:relative;border:2px dashed var(--h3);background:var(--card);border-radius:24px;padding:26px 18px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;cursor:pointer}.dropzone.over{background:var(--soft)}.dropzone b{font-size:18px}.dropzone .round{width:60px;height:60px;border-radius:20px}.dropzone input,.filebtn input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:0}.dropzone:focus-within,.filebtn:focus-within{outline:3px solid var(--brand);outline-offset:2px}
 .filebtn{position:relative}
@@ -213,6 +219,7 @@ dialog.sheet{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%
 .whoami{display:flex;gap:14px;align-items:center}.whoami b{font-size:20px;display:block}
 
 @media(max-width:350px){:root{--gut:14px}.item{grid-template-columns:minmax(0,1fr) 82px 32px}.four button{font-size:13px}.quick span{width:48px;height:48px}.hero strong{font-size:32px}}
+@media(max-width:345px){.nav a{font-size:11px;letter-spacing:-.03em}}
 @media(max-width:375px){.catgrid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 /* Планшет и компьютер */
 @media(min-width:680px){.top{border-radius:28px;margin:0;padding:22px 24px}.page{padding-top:28px}dialog.sheet{margin:auto;border-radius:26px}}
@@ -220,6 +227,7 @@ dialog.sheet{border:0;padding:0;background:var(--bg);color:var(--ink);width:100%
   .app{display:grid;grid-template-columns:264px minmax(0,1fr)}
   .side{display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100dvh;overflow:auto;scrollbar-width:thin;scrollbar-color:var(--line) transparent;padding:26px 16px 20px;background:var(--card);border-right:1px solid var(--line)}
   .side a:not(.btn){display:flex;align-items:center;gap:12px;min-height:46px;padding:0 12px;border-radius:13px;font-weight:500;color:var(--mut)}.side a:not(.btn):hover{background:var(--sunk);color:var(--ink)}.side [aria-current]{background:var(--soft)!important;color:var(--brand-ink)!important;font-weight:600!important}.side a.logo:not(.btn){padding:0 10px 20px;color:var(--ink);font-weight:700;background:none}.side .btn{margin-bottom:12px}.side hr{border:0;border-top:1px solid var(--line);margin:10px 12px}.side .badge{margin-left:auto}
+  .composer{bottom:0;padding-bottom:20px}
   .nav{display:none}.toast{left:calc(50% + 132px);bottom:28px}
   .page,.tabbed .page{padding:34px 36px 48px}.page.wide{max-width:1120px}.bar{padding:12px 36px 20px}
   .wide .cols{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:18px;align-items:start}.wide .cols>*{display:flex;flex-direction:column;gap:16px}

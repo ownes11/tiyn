@@ -9,6 +9,7 @@ import { Add } from './screens/Add';
 import { Edit } from './screens/Edit';
 import { Stats } from './screens/Stats';
 import { More } from './screens/More';
+import { Ai } from './screens/Ai';
 import { LimitsScreen } from './screens/Limits';
 import { Chat } from './screens/Chat';
 import { ProfileScreen } from './screens/Profile';
@@ -33,7 +34,7 @@ function useRoute() {
   return r;
 }
 
-const TABS = ['home', 'ops', 'add', 'stats', 'more'];
+const TABS = ['home', 'ops', 'add', 'stats', 'ai', 'more'];
 function screenOf(route: string) {
   if (route === 'manual') return <Edit />;
   if (route.startsWith('edit-')) return <Edit key={route} id={route.slice(5)} />;
@@ -53,6 +54,7 @@ function screenOf(route: string) {
     case 'ops': return <Ops />;
     case 'add': return <Add />;
     case 'stats': return <Stats />;
+    case 'ai': return <Ai />;
     case 'more': return <More />;
     default: return <Home />;
   }
