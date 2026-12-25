@@ -2,7 +2,9 @@
  * Разбор выписок Kaspi Gold и Halyk. На входе строки текста из PDF с координатами, на выходе операции.
  * Здесь нет ни сети, ни интерфейса: файл разбирается прямо в браузере.
  */
-export interface Line { page: number; /** Координата снизу вверх, null — если её нет */ y: number | null; text: string }
+import { halykReport, isHalykReport } from './halyk-report.ts';
+
+export interface Line { page: number; /** Координата снизу вверх, null — если её нет */ y: number | null; text: string; /** Куски строки с координатами: нужны таблицам, где текст переносится внутри ячейки */ cells?: { x: number; w: number; text: string }[] }
 export interface Item { x: number; y: number; w: number; text: string }
 
 export type OpType = 'purchase' | 'topup' | 'transfer' | 'withdraw' | 'other' | 'own' | 'loan' | 'refund' | 'salary' | 'fee';
@@ -18,6 +20,10 @@ export interface Row {
   orig?: string;
   /** Сумма без комиссии: по ней ищем пару в другом банке */
   net?: number;
+  /** Последние цифры счёта, если в файле их несколько */
+  account?: string;
+  /** Категория, которую указал сам банк */
+  bankCat?: string;
 }
 export type Bank = 'kaspi' | 'halyk';
 export interface Statement {
@@ -33,6 +39,10 @@ export interface Statement {
   unread: number;
   /** Владелец в том виде, как банк пишет имена в переводах: «Андрей П.». Нужен, чтобы узнать переводы самому себе */
   owner: string;
+  /** Все карты и счета из файла */
+  cards?: string[];
+  /** Отчёт Halyk по всем счетам вместо выписки: итоги банка из шапки */
+  report?: { out: number; in: number };
 }
 export type StatementErrorCode = 'unknown' | 'deposit' | 'notext' | 'password' | 'broken' | 'empty' | 'load';
 export class StatementError extends Error {
@@ -65,7 +75,7 @@ export function toLines(items: Item[], page: number): Line[] {
       text += (text && gap > 0.8 ? (gap > 9 ? '  ' : ' ') : '') + it.text;
       end = it.x + it.w;
     }
-    return { page, y: r.y, text: clean(text) };
+    return { page, y: r.y, text: clean(text), cells: r.items.map(({ x, w, text }) => ({ x, w, text: clean(text) })) };
   }).filter(l => l.text.trim());
 }
 
@@ -81,6 +91,7 @@ export function parseStatement(raw: Line[]): Statement {
   const text = squash(lines.map(l => l.text).join('\n'));
   if (text.length < 40) throw new StatementError('notext');
   const head = squash(lines.slice(0, 60).map(l => l.text).join('\n'));
+  if (isHalykReport(head)) return halykReport(lines, text);
   if (/HSBKKZKX|Народный Банк Казахстана|halykbank\.kz/i.test(head)) return halyk(lines, text);
   if (/CASPKZKA|Kaspi/i.test(head)) {
     if (/По Депозиту за период|На Депозите \d/i.test(head) && !/Kaspi Gold за период/i.test(head)) throw new StatementError('deposit');

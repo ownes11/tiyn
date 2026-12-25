@@ -110,10 +110,10 @@ export function Upload() {
               <button className="ico" onClick={() => setRows(x => x.filter(y => y.id !== r.id))} aria-label={t('Убрать файл')}><Icon n="x" s={18} /></button></div>
             {r.state === 'work' && <div className="load"><i /></div>}
             {r.st && <>
-              <div className="pair"><div><b>{money(r.st.rows.reduce((s, x) => s - (x.cur === 'KZT' && x.amount < 0 ? x.amount : 0), 0))}</b><small>{t('ушло')}</small></div>
-                <div><b>{money(r.st.rows.reduce((s, x) => s + (x.cur === 'KZT' && x.amount > 0 ? x.amount : 0), 0))}</b><small>{t('пришло')}</small></div></div>
+              <div className="pair"><div><b>{money(r.st.report?.out ?? r.st.rows.reduce((s, x) => s - (x.cur === 'KZT' && x.amount < 0 ? x.amount : 0), 0))}</b><small>{t('ушло')}</small></div>
+                <div><b>{money(r.st.report?.in ?? r.st.rows.reduce((s, x) => s + (x.cur === 'KZT' && x.amount > 0 ? x.amount : 0), 0))}</b><small>{t('пришло')}</small></div></div>
               <p className={r.st.check === 'diff' || r.st.unread ? 'verdict bad' : r.st.check === 'ok' ? 'verdict ok' : 'verdict'}><Icon n={r.st.check === 'ok' && !r.st.unread ? 'check' : 'warn'} s={18} />
-                <span>{r.st.unread ? t('Не удалось прочитать строк: {0}. Проверьте итог по банку.', r.st.unread) : r.st.check === 'ok' ? t('Прочитано всё: сумма операций сошлась с остатками банка') : r.st.check === 'diff' ? t('С остатками банка не сходится {0}. Часть операций могла не прочитаться.', tenge(Math.abs(r.st.diff))) : t('В файле нет остатков, поэтому сверить сумму не с чем')}</span></p>
+                <span>{r.st.unread ? t('Не удалось прочитать строк: {0}. Проверьте итог по банку.', r.st.unread) : r.st.check === 'ok' ? (r.st.report ? t('Прочитано всё: сумма операций сошлась с итогом банка') : t('Прочитано всё: сумма операций сошлась с остатками банка')) : r.st.check === 'diff' ? r.st.report ? t('С итогом банка не сходится {0}. Часть операций могла не прочитаться.', tenge(Math.abs(r.st.diff))) : t('С остатками банка не сходится {0}. Часть операций могла не прочитаться.', tenge(Math.abs(r.st.diff))) : t('В файле нет остатков, поэтому сверить сумму не с чем')}</span></p>
             </>}
             {r.code && <><p className="verdict bad"><Icon n="warn" s={18} /><span><b>{t(ERR[r.code][0])}</b> {t(ERR[r.code][1])}</span></p>
               {r.code === 'password' && <form className="inline" onSubmit={e => { e.preventDefault(); read(r); }}><input id={'pass-' + r.id} className="field" type="password" autoComplete="off" aria-label={t('Пароль от файла')} value={r.pass ?? ''} onChange={e => patch(r.id, { pass: e.target.value })} /><button className="btn">{t('Открыть')}</button></form>}</>}
@@ -148,7 +148,7 @@ export function Upload() {
 
         <details className="card fold" open={!profile.statements.length && !rows.length}><summary><b>{t('Где взять выписку')}</b><Icon n="down" s={16} /></summary>
           <h3>Kaspi</h3><ol><li>{t('Откройте «Мой Банк» и выберите Kaspi Gold')}</li><li>{t('Нажмите «Выписка» и выберите даты, лучше целый месяц')}</li><li>{t('Скачайте выписку в PDF и выберите файл здесь')}</li></ol>
-          <h3>Halyk</h3><ol><li>{t('Откройте карту и выберите период выписки')}</li><li>{t('Нажмите значок PDF и сохраните файл')}</li></ol></details>
+          <h3>Halyk</h3><ol><li>{t('Откройте карту и выберите период выписки')}</li><li>{t('Нажмите значок PDF и сохраните файл')}</li><li>{t('Подойдёт и аналитический отчёт по всем счетам, хоть за год')}</li></ol></details>
         <p className="info"><Icon n="shield" s={20} /><span>{t('Файл читается на вашем устройстве и никуда не отправляется. ИИН и номер счёта Tiyn не сохраняет, только последние 4 цифры карты.')}</span></p>
       </div>
       {(m || busy) && <div className="bar"><button className="btn" disabled={busy || !m || !ready} onClick={save}>{busy ? t('Читаем файл…') : !ready ? t('Впишите курс') : m!.add.length ? t('Добавить {0} {1}', m!.add.length, plural(m!.add.length, 'операцию', 'операции', 'операций')) : t('Открыть разбор')}</button></div>}

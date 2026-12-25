@@ -39,7 +39,7 @@ export interface Op {
 }
 
 export interface Limits { total: number; cats: Record<string, number> }
-export interface StatementInfo { id: string; bank: 'kaspi' | 'halyk'; account: string; from: string; to: string; count: number; at: number; check: 'ok' | 'diff' | 'none' }
+export interface StatementInfo { id: string; bank: 'kaspi' | 'halyk'; account: string; from: string; to: string; count: number; at: number; check: 'ok' | 'diff' | 'none'; /** Все карты и счета, если их в файле несколько */ cards?: string[] }
 export interface Plan {
   id: string; title: string; amount: number; day: number; cat: string;
   /** Для рассрочки: сколько всего платежей и месяц первого из них */

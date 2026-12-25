@@ -13,7 +13,10 @@ function hash(s: string) {
   for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 0x01000193); b = Math.imul(b ^ c, 0x5bd1e995) ^ (b >>> 13); }
   return (a >>> 0).toString(36) + (b >>> 0).toString(36);
 }
-export const statementId = (s: Statement) => `${s.bank}-${s.account}-${s.from}-${s.to}`;
+/** Отчёт Halyk по всем счетам называет те же операции иначе, чем выписка по карте, поэтому его видно по номеру */
+const REPORT = '-report';
+const fromReport = (o: Op) => !!o.stmt?.endsWith(REPORT);
+export const statementId = (s: Statement) => `${s.bank}-${s.account}-${s.from}-${s.to}${s.report ? REPORT : ''}`;
 
 /** Валюты, для которых нужен курс: в выписке сумма не в тенге */
 export const foreignOf = (list: Statement[]) => [...new Set(list.flatMap(s => s.rows.filter(r => r.cur !== 'KZT').map(r => r.cur)))];
@@ -24,7 +27,7 @@ export function toOps(s: Statement, rates: Record<string, number> = {}): Op[] {
     const rate = r.cur === 'KZT' ? 1 : rates[r.cur];
     if (!rate) return [];
     // Курс может поменяться, поэтому отпечаток берём от суммы в исходной валюте
-    const key = [s.bank, s.account, r.date, r.orig ? (r.amount < 0 ? '-' : '+') + r.orig : r.amount, r.cur === 'KZT' ? '' : r.cur, r.details.toLowerCase()].join('|');
+    const key = [s.bank, r.account ?? s.account, r.date, r.orig ? (r.amount < 0 ? '-' : '+') + r.orig : r.amount, r.cur === 'KZT' ? '' : r.cur, r.details.toLowerCase()].join('|');
     const n = seen.get(key) ?? 0;
     seen.set(key, n + 1);
     const d = describe(r, s);
@@ -53,24 +56,35 @@ const free = (o: Op) => !o.excluded && DEFAULT.has(o.cat);
 export function merge(existing: Op[], list: Statement[], profile: Pick<Profile, 'rules' | 'removed' | 'rates' | 'statements'>, at = Date.now()): Merge {
   const demo = existing.filter(o => o.demo), old = existing.filter(o => !o.demo);
   const known = new Set(old.map(o => o.id)), removed = new Set(profile.removed);
-  const accounts = new Set([...profile.statements, ...list].map(s => s.account).filter(Boolean));
+  const accounts = new Set([...profile.statements, ...list].flatMap(s => [s.account, ...(s.cards ?? [])]).filter(Boolean));
   const infos: StatementInfo[] = [], add: Op[] = [], update = new Map<string, Op>(), remove = demo.map(o => o.id);
   let dup = 0, gone = 0, joined = 0;
+
+  // Одна операция из отчёта и из выписки: сумма в отчёте округлена, дата может отличаться на день-два
+  const paired = new Set<string>(), stored = old.filter(o => o.stmt && o.source === 'halyk');
+  const twin = (o: Op) => {
+    if (o.source !== 'halyk') return false;
+    const t = [...stored, ...add].filter(x => x.source === 'halyk' && fromReport(x) !== fromReport(o) && !paired.has(x.id) && x.kind === o.kind && Math.abs(x.amount - o.amount) <= 0.5 && Math.abs(daysBetween(x.date, o.date)) <= 2)
+      .sort((a, b) => Math.abs(daysBetween(a.date, o.date)) - Math.abs(daysBetween(b.date, o.date)))[0];
+    if (t) paired.add(t.id);
+    return !!t;
+  };
 
   for (const s of list) {
     const ops = toOps(s, profile.rates);
     for (const o of ops) {
       if (known.has(o.id)) { dup++; continue; }
       if (removed.has(o.id)) { gone++; continue; }
+      if (twin(o)) { dup++; continue; }
       known.add(o.id);
-      const card = o.title.match(/^Перевод: карта .* (\d{4})$/)?.[1];
+      const card = o.title.match(/^Перевод: карта (?:.* )?(\d{4})$/)?.[1];
       if (card && accounts.has(card)) o.own = 'own';
       const rules = profile.rules, k = ruleFor(o), rule = Object.hasOwn(rules, k) ? rules[k] : undefined;
       if (rule === OWN_RULE) o.own = 'own';
       else if (rule) { o.cat = rule; if (o.own === 'own') o.own = undefined; }
       add.push(o);
     }
-    infos.push({ id: statementId(s), bank: s.bank, account: s.account, from: s.from, to: s.to, count: ops.length, at, check: s.check });
+    infos.push({ id: statementId(s), bank: s.bank, account: s.account, from: s.from, to: s.to, count: ops.length, at, check: s.check, ...(s.cards ? { cards: s.cards } : {}) });
   }
 
   // Ручная запись или чек о той же покупке: оставляем одну операцию, дописанное человеком сохраняем

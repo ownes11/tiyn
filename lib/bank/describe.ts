@@ -29,7 +29,7 @@ export function describe(r: Row, s: Pick<Statement, 'owner'>): Described {
   if (r.type === 'own') return own(/конвертац/i.test(d) ? 'Обмен валюты' : 'Перевод между своими счетами');
   if (!out && r.type === 'topup' && /банкомат|(^|\s)atm(\s|$)|терминал/i.test(d)) return own('Внесение наличных', 'cashin');
   if (r.type === 'withdraw') return { title: 'Снятие наличных', kind, cat: 'withdraw' };
-  if (r.type === 'salary') return /стипенд/i.test(d) ? { title: 'Стипендия', kind: 'in', cat: 'stipend' } : /пенси|пособи/i.test(d) ? { title: 'Пособие', kind: 'in', cat: 'other-in' } : { title: 'Зарплата', kind: 'in', cat: 'salary' };
+  if (r.type === 'salary') return /стипенд|финансовый центр/i.test(d) ? { title: 'Стипендия', kind: 'in', cat: 'stipend' } : /пенси|пособи/i.test(d) ? { title: 'Пособие', kind: 'in', cat: 'other-in' } : { title: 'Зарплата', kind: 'in', cat: 'salary' };
   if (r.type === 'refund') return { title: merchant(d)?.title ?? tidy(d), kind, cat: 'refund' };
 
   if (r.type === 'transfer' || r.type === 'topup') {
@@ -39,11 +39,12 @@ export function describe(r: Row, s: Pick<Statement, 'owner'>): Described {
     if (!out && /карты другого банка|card (of|in) (an)?other bank|басқа банктің картасынан/i.test(d)) return own('Пополнение с карты другого банка');
     const by = d.match(/(?:по номеру сч[её]та|by account number|шот нөмірі бойынша)\s+(.+)/i)?.[1];
     if (by) return { title: tidy(by), kind, cat: out ? guess(by).cat : /зар(аботн|плат)/i.test(by) ? 'salary' : 'other-in' };
-    const card = d.match(/карту\s+(.+?)\s*(?:Bank|Банк)?\*+(\d{4})/i);
-    if (card) return { title: `Перевод: карта ${card[1]} ${card[2]}`, kind, cat };
+    const card = d.match(/карту\s+(?:(.+?)\s*(?:Bank|Банк)?)??\*+(\d{4})/i);
+    if (card) return { title: `Перевод: карта ${card[1] ? card[1] + ' ' : ''}${card[2]}`, kind, cat };
+    if (/^Перевод на сч[её]т(?=[\s:*]|$)/i.test(d)) return { title: 'Перевод на счёт', kind, cat };
     return { title: tidy(d) || (out ? 'Перевод' : 'Пополнение'), kind, cat };
   }
   const m = merchant(d);
-  if (out) return { title: m?.title ?? (tidy(d) || 'Покупка'), kind, cat: m?.cat ?? guess(tidy(d)).cat };
+  if (out) return { title: m?.title ?? (tidy(d) || 'Покупка'), kind, cat: m?.cat ?? r.bankCat ?? guess(tidy(d)).cat };
   return { title: m?.title ?? (tidy(d) || 'Поступление'), kind, cat: 'other-in' };
 }

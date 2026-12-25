@@ -86,3 +86,31 @@ test('чужой файл отклоняется с понятной причи�
   assert.equal(code([]), 'notext');
   assert.equal(code(['Договор аренды квартиры', 'Стороны договорились о следующем и подписали этот договор']), 'unknown');
 });
+test('аналитический отчёт Halyk по всем счетам', async () => {
+  const s = await sample('halyk-otchet'), p = profile(), m = merge([], [s], p, 0);
+  p.statements = m.infos;
+  assert.deepEqual([s.bank, s.account, s.from, s.to, s.check, s.unread, s.cards], ['halyk', '4444', '2026-08-01', '2026-11-30', 'ok', 0, ['4444', '1111', '2222']]);
+  // Из 38 строк не операции: 4 с бонусами и 4 погашения на ноль
+  assert.equal(m.add.length, 30);
+  const of = (raw: string) => { const o = m.add.find(x => x.raw === raw)!; return [o.kind, o.title, o.cat, o.own]; };
+  assert.deepEqual(of('IP SAMAL A.B.').slice(2), ['food', undefined]);
+  assert.deepEqual(of('TOO "OBRAZETS GRUPP KAZAHSTAN"').slice(2), ['shop', undefined]);
+  assert.deepEqual(of('АО "Финансовый центр"'), ['in', 'Стипендия', 'stipend', undefined]);
+  assert.deepEqual(of('Aigerim O.'), ['out', 'Перевод: Aigerim O.', 'transfer', undefined]);
+  assert.deepEqual(of('Перевод на карту *5555').slice(1), ['Перевод: карта 5555', 'transfer', undefined]);
+  assert.deepEqual(of('Перевод на счет : *3333').slice(1), ['Перевод на счёт', 'transfer', undefined]);
+  // Имя в отчёте латиницей, владелец в шапке кириллицей
+  assert.equal(of('Andrey P.')[3], 'own'); assert.equal(of('Конвертация')[3], 'own');
+  assert.ok(!JSON.stringify(m.add).includes('KZ0000'));
+  // Повторная загрузка ничего не добавляет, а месяц складывается без бонусов и своих переводов
+  assert.deepEqual([merge(m.add, [s], p, 0).add.length, report(m.add, p, '2026-11', '2026-12-02').total], [0, 1610 + 3170 + 7500 + 20000 + 15000 + 21090]);
+});
+test('одна операция из отчёта и из выписки Halyk не удваивается', () => {
+  const one = st('halyk', [{ amount: -1999.6, details: 'MAGNUM' }, { amount: -500, details: 'MAGNUM' }]);
+  const all = st('halyk', [{ amount: -2000, details: 'MAGNUM.KSO', date: '2026-11-09' }, { amount: -700, details: 'OLGA' }], { report: { out: 2700, in: 0 } });
+  for (const [a, b] of [[one, all], [all, one]]) {
+    const x = merge([], [a], profile(), 0), y = merge(x.add, [b], profile({ statements: x.infos }), 0);
+    assert.deepEqual([y.add.length, y.dup], [1, 1]);
+    assert.deepEqual([merge([], [a, b], profile(), 0).add.length], [3]);
+  }
+});
