@@ -43,6 +43,7 @@ export interface Plan {
 }
 export interface Party { id: string; title: string; date: string; amount: number }
 export type Lang = 'ru' | 'kk';
+export type Theme = 'auto' | 'light' | 'dark';
 export type AlertKind = 'limits' | 'plans' | 'debts' | 'cash' | 'prices' | 'data';
 
 export interface Profile {
@@ -63,10 +64,14 @@ export interface Profile {
   seen: string[];
   off: AlertKind[];
   rates: Record<string, number>;
+  /** Нетипичные траты, про которые человек сказал «всё в порядке» */
+  okay: string[];
+  /** Когда в последний раз сохраняли резервную копию */
+  backupAt: string;
 }
 export const blankProfile = (name: string, phone: string): Profile => ({
   name, phone, agreed: false, hideSums: false, limits: { total: 0, cats: {} }, rules: {}, statements: [], removed: [],
-  plans: [], notPlans: [], parties: [], seen: [], off: [], rates: {},
+  plans: [], notPlans: [], parties: [], seen: [], off: [], rates: {}, okay: [], backupAt: '',
 });
 
 export interface Data { profile: Profile; ops: Op[] }

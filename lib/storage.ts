@@ -1,4 +1,5 @@
-import { blankProfile, type Data, type Lang, type Op, type Profile } from './types.ts';
+import { blankProfile, type Data, type Lang, type Op, type Profile, type Theme } from './types.ts';
+import { isSealed, makeKey, open, pause, seal, type Key, type Sealed } from './lock.ts';
 
 /**
  * Хранилище приложения. Сейчас данные лежат в браузере (LocalRepo).
@@ -6,13 +7,14 @@ import { blankProfile, type Data, type Lang, type Op, type Profile } from './typ
  */
 export interface Repo {
   load(): Promise<Data | null>;
+  save(d: Data): Promise<void>;
   saveProfile(p: Profile): Promise<void>;
   putOps(ops: Op[]): Promise<void>;
   deleteOps(ids: string[]): Promise<void>;
   clear(): Promise<void>;
 }
 
-const SESSION = 'tiyn:session', LANG = 'tiyn:lang';
+const SESSION = 'tiyn:session', LANG = 'tiyn:lang', THEME = 'tiyn:theme';
 const key = (phone: string) => 'tiyn:v1:' + phone;
 
 export const session = {
@@ -27,6 +29,11 @@ export const savedLang = {
   set(l: Lang) { try { localStorage.setItem(LANG, l); } catch { /* память недоступна */ } },
 };
 
+export const savedTheme = {
+  get(): Theme { try { const t = localStorage.getItem(THEME); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; } },
+  set(t: Theme) { try { localStorage.setItem(THEME, t); } catch { /* память недоступна */ } },
+};
+
 /** Данные, сохранённые прошлой версией, дополняем новыми полями */
 function upgrade(d: Data): Data {
   const c = (x: string) => (x === 'clothes' ? 'shop' : x), keys = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [c(k), v]));
@@ -34,28 +41,82 @@ function upgrade(d: Data): Data {
   return { ops: d.ops.map(o => (o.cat === 'clothes' ? { ...o, cat: 'shop' } : o)), profile: { ...p, limits: { ...p.limits, cats: keys(p.limits.cats) }, rules: Object.fromEntries(Object.entries(p.rules).map(([k, v]) => [k, c(v)])) } };
 }
 
+/** Профили на этом устройстве. Имя лежит отдельно от данных, чтобы показать его до ввода кода. */
+const PROFILES = 'tiyn:profiles';
+export interface Known { phone: string; name: string; locked: boolean }
+export const known = {
+  list(): Known[] {
+    try {
+      const names = JSON.parse(localStorage.getItem(PROFILES) ?? '{}') as Record<string, string>, res: Known[] = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i)!;
+        if (!k.startsWith(key(''))) continue;
+        const phone = k.slice(key('').length), j = JSON.parse(localStorage.getItem(k)!) as Data | Sealed;
+        res.push({ phone, name: names[phone] ?? (isSealed(j) ? '' : j.profile.name), locked: isSealed(j) });
+      }
+      return res;
+    } catch { return []; }
+  },
+  name(phone: string, name: string | null) {
+    try { const j = JSON.parse(localStorage.getItem(PROFILES) ?? '{}'); if (name) j[phone] = name; else delete j[phone]; localStorage.setItem(PROFILES, JSON.stringify(j)); } catch { /* имя покажем позже */ }
+  },
+};
+const TRIES = 'tiyn:tries:';
+export const tries = {
+  get(phone: string): { n: number; until: number } { try { return JSON.parse(localStorage.getItem(TRIES + phone) ?? '') as { n: number; until: number }; } catch { return { n: 0, until: 0 }; } },
+  fail(phone: string) { const n = tries.get(phone).n + 1, r = { n, until: Date.now() + pause(n) * 1000 }; try { localStorage.setItem(TRIES + phone, JSON.stringify(r)); } catch { /* не критично */ } return r; },
+  clear(phone: string) { try { localStorage.removeItem(TRIES + phone); } catch { /* не критично */ } },
+};
+
+export class LockedError extends Error {}
 export class LocalRepo implements Repo {
   private phone: string;
+  private key: Key | null = null;
+  /** Записи идут строго по очереди: шифрование занимает время, и более старая запись не должна лечь поверх новой */
+  private queue: Promise<unknown> = Promise.resolve();
   constructor(phone: string) { this.phone = phone; }
-  private read(): Data | null {
-    const raw = localStorage.getItem(key(this.phone));
-    return raw ? (JSON.parse(raw) as Data) : null;
+  private raw(): Data | Sealed | null { const s = localStorage.getItem(key(this.phone)); return s ? JSON.parse(s) : null; }
+  private async read(): Promise<Data | null> {
+    const x = this.raw();
+    if (!isSealed(x)) return x;
+    if (!this.key || this.key.salt !== x.salt) throw new LockedError('locked');
+    return JSON.parse(await open(x, this.key)) as Data;
   }
-  private write(d: Data) { localStorage.setItem(key(this.phone), JSON.stringify(d)); }
-  async load() { const d = this.read(); return d && upgrade(d); }
-  async saveProfile(profile: Profile) { this.write({ ops: this.read()?.ops ?? [], profile }); }
-  async putOps(ops: Op[]) {
-    const d = this.read();
-    if (!d) throw new Error('Профиль не найден');
-    const m = new Map(d.ops.map(o => [o.id, o]));
-    for (const o of ops) m.set(o.id, o);
-    this.write({ ...d, ops: [...m.values()] });
+  private async write(d: Data) { const s = JSON.stringify(d); localStorage.setItem(key(this.phone), this.key ? JSON.stringify(await seal(s, this.key)) : s); }
+  private next<T>(f: () => Promise<T>): Promise<T> { const r = this.queue.then(f, f); this.queue = r.catch(() => {}); return r; }
+
+  get locked() { return isSealed(this.raw()); }
+  /** Верный ли код. Если да, данные можно читать. */
+  async unlock(pin: string): Promise<boolean> {
+    const x = this.raw();
+    if (!isSealed(x)) return true;
+    const k = await makeKey(pin, x.salt);
+    try { await open(x, k); } catch { return false; }
+    this.key = k;
+    return true;
   }
-  async deleteOps(ids: string[]) {
-    const d = this.read();
-    if (!d) return;
-    const gone = new Set(ids);
-    this.write({ ...d, ops: d.ops.filter(o => !gone.has(o.id)) });
+  /** Ставит, меняет или снимает код (null) */
+  setPin(pin: string | null) { return this.next(async () => { const d = await this.read(); this.key = pin ? await makeKey(pin) : null; if (d) await this.write(d); }); }
+
+  load() { return this.next(async () => { const d = await this.read(); return d && upgrade(d); }); }
+  save(d: Data) { return this.next(() => this.write(d)); }
+  saveProfile(profile: Profile) { return this.next(async () => this.write({ ops: (await this.read())?.ops ?? [], profile })); }
+  putOps(ops: Op[]) {
+    return this.next(async () => {
+      const d = await this.read();
+      if (!d) throw new Error('Профиль не найден');
+      const m = new Map(d.ops.map(o => [o.id, o]));
+      for (const o of ops) m.set(o.id, o);
+      await this.write({ ...d, ops: [...m.values()] });
+    });
   }
-  async clear() { localStorage.removeItem(key(this.phone)); }
+  deleteOps(ids: string[]) {
+    return this.next(async () => {
+      const d = await this.read();
+      if (!d) return;
+      const gone = new Set(ids);
+      await this.write({ ...d, ops: d.ops.filter(o => !gone.has(o.id)) });
+    });
+  }
+  clear() { return this.next(async () => { localStorage.removeItem(key(this.phone)); known.name(this.phone, null); tries.clear(this.phone); }); }
 }

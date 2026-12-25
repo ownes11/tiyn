@@ -4,6 +4,8 @@ import { addMonths, dayMonth, daysIn, monthGen, monthLabel, monthName, monthOf, 
 import { byCat, byKey, bySource, cashLeft, counted, delta, groupTitles, inMonth, sum, type Group } from './stats.ts';
 import { coverage, type Cover } from './import.ts';
 import { plural, tenge } from './format.ts';
+import { tips, unusual, type Odd, type Tip } from './insights.ts';
+import { clarity, isPerson, type Clarity } from './review.ts';
 import { t } from './i18n.ts';
 
 export interface CatRow { id: string; total: number; count: number; pct: number; prev: number | null; places: Group[] }
@@ -19,15 +21,14 @@ export interface Report {
   skipped: Skipped[];
   cover: { bank: 'kaspi' | 'halyk'; c: Cover }[];
   notes: Note[];
-  cuts: { id: string; total: number; save: number }[];
+  tips: Tip[]; odd: Odd[]; clear: Clarity;
 }
 export interface Note { icon: string; tone: 'b' | 'g' | 'y' | 'r'; title: string; text: string }
 
 const SMALL = 2000;
-const FLEX = ['cafe', 'fun', 'subs', 'shop', 'beauty', 'transport'];
 const pctOf = (v: number, all: number) => { const p = (v / all) * 100; return p > 0 && p < 1 ? '<1%' : Math.round(p) + '%'; };
 
-export function report(all: Op[], profile: Pick<Profile, 'statements'>, m: string, now: string): Report {
+export function report(all: Op[], profile: Pick<Profile, 'statements' | 'rules' | 'okay'>, m: string, now: string): Report {
   const base = counted(all), list = inMonth(base, m), spent = list.filter(o => o.kind === 'out'), total = sum(spent), income = sum(list, 'in'), d = delta(all, m, now);
   const before = inMonth(base, d.prev).filter(o => Number(o.date.slice(8)) <= d.day), prevCat = byKey(before, o => o.cat) as Record<string, number>;
   const cats: CatRow[] = byCat(spent).map(([id, v]) => {
@@ -38,7 +39,6 @@ export function report(all: Op[], profile: Pick<Profile, 'statements'>, m: strin
   const groups = groupTitles(spent.filter(isPlace));
   const places = [...groups].sort((a, b) => b.total - a.total).slice(0, 7), often = groups.filter(g => g.count > 1).sort((a, b) => b.count - a.count || b.total - a.total).slice(0, 5);
   const month = inMonth(all, m).filter(o => !o.excluded && !o.own);
-  const isPerson = (o: Op) => /^Перевод: (?!карта )/.test(o.title);
   const back = groupTitles(month.filter(isPerson), 'in');
   const people = groupTitles(month.filter(isPerson)).map(g => ({ ...g, title: personOf(g), back: back.find(b => b.key === g.key)?.total ?? 0 })).sort((a, b) => b.total - a.total);
   const from = groupTitles(list, 'in').map(g => ({ ...g, title: personOf(g) })).sort((a, b) => b.total - a.total);
@@ -101,8 +101,7 @@ export function report(all: Op[], profile: Pick<Profile, 'statements'>, m: strin
     const that = spent.filter(o => Number(o.date.slice(8)) === di + 1).sort((a, b) => b.amount - a.amount)[0];
     notes.push({ icon: 'chart', tone: 'b', title: t('Самый дорогой день: {0}', dayMonth(`${m}-${String(di + 1).padStart(2, '0')}`)), text: t('{0} за день. Самая крупная трата: {1}, {2}.', tenge(max), show(that.title), tenge(that.amount)) });
   }
-  const cuts = cats.filter(c => FLEX.includes(c.id) && c.total > total * 0.04).slice(0, 3).map(c => ({ id: c.id, total: c.total, save: c.total * 0.2 }));
-  return { month: m, total, income, count: list.length, d, src: bySource(list), cats, places, often, people, from, days, weekdays, small, fees, loans, subs, saved, skipped, cover, notes, cuts };
+  return { month: m, total, income, count: list.length, d, src: bySource(list), cats, places, often, people, from, days, weekdays, small, fees, loans, subs, saved, skipped, cover, notes, tips: tips(all, m), odd: unusual(all, m, now, profile.okay), clear: clarity(all, profile.rules, m) };
 }
 
 /** Сравнение с прошлым месяцем одной фразой */
@@ -126,6 +125,8 @@ export function asText(r: Report): string {
   for (const c of r.cats) { line(t(cat(c.id).name), `${tenge(c.total)} (${pctOf(c.total, r.total)})`); for (const p of c.places.slice(0, 5)) L.push(`   ${show(p.title)}, ${p.count} ${plural(p.count, 'раз', 'раза', 'раз')}: ${tenge(p.total)}`); }
   L.push('', t('Главное') + ':');
   for (const n of r.notes) L.push(`${n.title}. ${n.text}`);
+  if (r.odd.length) { L.push('', t('Нетипичные траты') + ':'); for (const x of r.odd) L.push(`${x.title}. ${x.text}`); }
+  if (r.tips.length) { L.push('', t('Где можно сэкономить') + ':'); for (const x of r.tips) L.push(`${x.title}. ${x.text} ${t('Останется {0}.', tenge(x.save))}`); }
   return L.join('\n');
 }
 export const reportMonths = (ops: Op[], now: string) => {

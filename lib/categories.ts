@@ -1,5 +1,5 @@
 import type { Kind, Op, Source } from './types.ts';
-import { merchant } from './merchants.ts';
+import { byWords, merchant } from './merchants.ts';
 
 export interface Category { id: string; name: string; color: string; words: string[] }
 
@@ -70,6 +70,6 @@ export function guess(title: string, rules: Record<string, string> = {}): { kind
   }
   const inc = hit(IN, key);
   if (inc) return { kind: 'in', cat: inc.id, known: true };
-  const out = merchant(title)?.cat ?? hit(OUT, key)?.id;
+  const out = merchant(title)?.cat ?? hit(OUT, key)?.id ?? byWords(title);
   return { kind: 'out', cat: out ?? 'other', known: !!out };
 }
