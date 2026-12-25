@@ -11,6 +11,7 @@
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
     "icons": "node scripts/icons.mjs",
+    "firms": "node scripts/build-firms.mjs",
     "preview": "node scripts/build-preview.mjs"
   },
   "dependencies": {

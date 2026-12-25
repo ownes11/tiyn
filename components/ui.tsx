@@ -70,10 +70,11 @@ export function Chips<T extends string>({ items, value, onPick, label, wrap }: {
   );
 }
 /** Категории крупными кнопками со значками */
-export function CatGrid({ ids, value, onPick, label }: { ids: string[]; value?: string; onPick: (id: string) => void; label: string }) {
+export function CatGrid({ ids, value, onPick, label, more }: { ids: string[]; value?: string; onPick: (id: string) => void; label: string; more?: () => void }) {
   return (
     <div className="catgrid" role="group" aria-label={label}>
       {ids.map(id => <button key={id} aria-pressed={value === undefined ? undefined : value === id} onClick={() => onPick(id)}><CatIcon id={id} s={40} />{t(cat(id).name)}</button>)}
+      {more && <button onClick={more}><span className="tilei more"><Icon n="more" s={22} /></span>{t('Другая')}</button>}
     </div>
   );
 }
@@ -110,7 +111,7 @@ export function OpRow({ op, meta }: { op: Op; meta?: string }) {
       <CatIcon id={op.cat} src={op.source} />
       <span className="grow">
         <span className="t">{show(op.title)}</span>
-        <small>{op.own ? t(WHY[op.own]) : t(cat(op.cat).name)}{op.excluded && ', ' + t('не в аналитике')}{meta && ', ' + meta}<span className="sr"> {t(SOURCES[op.source])}</span></small>
+        <small>{op.own ? t(WHY[op.own]) : op.soft ? t('Примерно: {0}', t(cat(op.cat).name).toLowerCase()) : t(cat(op.cat).name)}{op.excluded && ', ' + t('не в аналитике')}{meta && ', ' + meta}<span className="sr"> {t(SOURCES[op.source])}</span></small>
       </span>
       <span className={op.kind === 'in' && !off ? 'sum in' : 'sum'}>{op.kind === 'in' ? '+' : '−'}{money(op.amount)}</span>
     </a>

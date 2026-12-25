@@ -5,6 +5,8 @@ import { known, LocalRepo, savedLang, savedTheme, session, tries } from '../lib/
 import { today } from '../lib/dates';
 import { setLang, t } from '../lib/i18n';
 import { applyTheme } from '../lib/theme';
+import { recognize, strangers } from '../lib/firms';
+import { loadRegister } from '../lib/register';
 
 interface Toast { text: string; undo?: () => void; label?: string }
 interface Store {
@@ -95,6 +97,17 @@ export function StoreProvider({ children }: { children: ReactNode }) {
     })();
     return () => { document.removeEventListener('visibilitychange', tick); clearInterval(timer); };
   }, []);
+
+  // Незнакомые ТОО ищем в реестре компаний. Он лежит рядом с приложением, названия никуда не отправляются.
+  const asked = useRef(new Set<string>());
+  useEffect(() => {
+    if (!data) return;
+    const list = strangers(data.ops, data.profile.rules).filter(o => !asked.current.has(o.raw!));
+    if (!list.length) return;
+    for (const o of list) asked.current.add(o.raw!);
+    loadRegister().then(reg => { const d = latest.current; if (d) store.putOps(recognize(d.ops, d.profile.rules, reg)); })
+      .catch(() => { for (const o of list) asked.current.delete(o.raw!); });
+  }, [data]);
 
   function lock() {
     const phone = latest.current?.profile.phone;

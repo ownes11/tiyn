@@ -1,4 +1,6 @@
 import { blankProfile, type Data, type Lang, type Op, type Profile, type Theme } from './types.ts';
+import { ruleFor } from './categories.ts';
+import { tidy } from './merchants.ts';
 import { isSealed, makeKey, open, pause, seal, type Key, type Sealed } from './lock.ts';
 
 /**
@@ -38,7 +40,16 @@ export const savedTheme = {
 function upgrade(d: Data): Data {
   const c = (x: string) => (x === 'clothes' ? 'shop' : x), keys = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [c(k), v]));
   const p = { ...blankProfile(d.profile.name, d.profile.phone), ...d.profile };
-  return { ops: d.ops.map(o => (o.cat === 'clothes' ? { ...o, cat: 'shop' } : o)), profile: { ...p, limits: { ...p.limits, cats: keys(p.limits.cats) }, rules: Object.fromEntries(Object.entries(p.rules).map(([k, v]) => [k, c(v)])) } };
+  // Раньше из «ТОО "JSI.KZ"» пропадало «KZ». Возвращаем название целиком, а запомненный ответ переносим на него
+  const rules = Object.fromEntries(Object.entries(p.rules).map(([k, v]) => [k, c(v)])), ops = d.ops.map(o => {
+    const raw = o.stmt && o.raw?.includes('KZ') ? o.raw.replace(/^(Покупка|Purchase|Возврат( покупки)?|Refund)[:\s]+/i, '') : '', title = raw && tidy(raw);
+    const x = o.cat === 'clothes' ? { ...o, cat: 'shop' } : o;
+    if (!title || title === o.title || o.title !== tidy(raw, true)) return x;
+    const now = { ...x, title };
+    if (Object.hasOwn(rules, ruleFor(o))) rules[ruleFor(now)] = rules[ruleFor(o)];
+    return now;
+  });
+  return { ops, profile: { ...p, limits: { ...p.limits, cats: keys(p.limits.cats) }, rules } };
 }
 
 /** Профили на этом устройстве. Имя лежит отдельно от данных, чтобы показать его до ввода кода. */

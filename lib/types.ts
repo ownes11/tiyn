@@ -32,6 +32,10 @@ export interface Op {
   url?: string;
   /** Снятие, из которого взяты эти наличные, если человек указал его сам */
   wallet?: string;
+  /** Вид деятельности компании из реестра: номер строки в lib/oked.ts */
+  firm?: number;
+  /** Категория примерная: выбрана по виду деятельности, человек её ещё не подтвердил */
+  soft?: boolean;
 }
 
 export interface Limits { total: number; cats: Record<string, number> }

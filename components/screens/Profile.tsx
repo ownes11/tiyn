@@ -63,6 +63,7 @@ export function ProfileScreen() {
         {demo.length > 0 ? <button className="textbtn" onClick={dropDemo}>{t('Убрать выдуманные операции ({0})', demo.length)}</button>
           : !profile.statements.length && <button className="textbtn" onClick={() => { addDemo(); go('home'); }}>{t('Добавить выдуманные операции')}</button>}
       </section>
+      <p className="info"><Icon n="info" s={20} /><span>{t('Вид деятельности компаний взят из реестра юридических лиц Минюста РК в обработке OpenSanctions, лицензия CC BY-NC 4.0.')} <a href="https://www.opensanctions.org/datasets/kz_companies/" target="_blank" rel="noreferrer">OpenSanctions</a></span></p>
       <button className="textbtn" onClick={logout}><Icon n="exit" s={20} />{t('Выйти')}</button>
       {ask ? <div className="card stack"><b>{t('Удалить все данные?')}</b><p className="muted">{t('Операции, выписки, лимиты и профиль исчезнут из этого браузера. Вернуть их не получится.')}</p><div className="two"><button className="btn plain" onClick={() => setAsk(false)}>{t('Отмена')}</button><button className="btn red" onClick={wipe}>{t('Удалить')}</button></div></div>
         : <button className="textbtn red" onClick={() => setAsk(true)}><Icon n="trash" s={20} />{t('Удалить все мои данные')}</button>}

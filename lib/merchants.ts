@@ -168,8 +168,11 @@ export function byWords(raw: string): string | null {
 }
 
 /** «IP ASSAN 1234 ALMATY KZ» → «IP Assan»: убираем номера касс и город, громкие буквы делаем обычными */
-export function tidy(raw: string): string {
-  let s = raw.replace(/\s+/g, ' ').replace(/\b(ALMATY|ASTANA|NUR-?SULTAN|SHYMKENT|KARAGANDA|AKTOBE|KAZ|KZ|KAZAKHSTAN)\b/g, ' ').replace(/\b(KASSA|KASS|POS)\b[\s-]*\d*/gi, ' ').replace(/[*_]+/g, ' ').replace(/\s\d{3,}(?=\s|$)/g, ' ').replace(/\s+/g, ' ').replace(/^[\s.,-]+|[\s,-]+$/g, '').trim();
+export function tidy(raw: string, old = false): string {
+  // Внутри кавычек и после точки ничего не вырезаем: «ТОО "JSI.KZ"» — это название целиком. old повторяет прежнее поведение, оно нужно, чтобы поправить уже сохранённые названия
+  const cut = (x: string) => x.replace(old ? /\b(ALMATY|ASTANA|NUR-?SULTAN|SHYMKENT|KARAGANDA|AKTOBE|KAZ|KZ|KAZAKHSTAN)\b/g : /(?<![.\w-])(ALMATY|ASTANA|NUR-?SULTAN|SHYMKENT|KARAGANDA|AKTOBE|KAZ|KZ|KAZAKHSTAN)\b/g, ' ').replace(/\b(KASSA|KASS|POS)\b[\s-]*\d*/gi, ' ').replace(/[*_]+/g, ' ').replace(/\s\d{3,}(?=\s|$)/g, ' ');
+  const flat = raw.replace(/\s+/g, ' ');
+  let s = (old ? cut(flat) : flat.split(/(["«“][^"»”]+["»”])/).map((x, i) => (i % 2 ? x : cut(x))).join('')).replace(/\s+/g, ' ').replace(/^[\s.,-]+|[\s,-]+$/g, '').trim();
   if (!s) s = raw.trim();
   if (s.length > 40 && s.indexOf('. ') > 3) s = s.slice(0, s.indexOf('. '));
   if (/\p{Lu}{4}/u.test(s) && !/\p{Ll}/u.test(s.replace(/^(ИП|ТОО|IP|TOO)\s/, '')))

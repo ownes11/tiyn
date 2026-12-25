@@ -8,6 +8,7 @@ import { num, plural, tenge } from '../../lib/format';
 import { show } from '../../lib/report';
 import { priceChange } from '../../lib/receipt';
 import { cashLeft } from '../../lib/stats';
+import { activity } from '../../lib/firms';
 import { t } from '../../lib/i18n';
 import type { Kind, Op, Own, Source } from '../../lib/types';
 
@@ -57,11 +58,11 @@ export function Edit({ id }: { id?: string }) {
     const op: Op = {
       ...old, id: old?.id ?? newId(), createdAt: old?.createdAt ?? Date.now(), kind: f.kind, cat: f.cat, source: f.source, date, amount: total,
       title: f.title.trim() || t(catsFor(f.kind).find(c => c.id === f.cat)!.name), note: f.note.trim(), excluded: f.off && !old?.own, own: f.off ? old?.own : undefined,
-      orig: f.cur !== 'KZT' ? `${typed} ${f.cur}` : old?.orig,
+      orig: f.cur !== 'KZT' ? `${typed} ${f.cur}` : old?.orig, soft: old?.soft && f.cat === old.cat ? true : undefined,
     };
     const batch = [op];
     if (always && changedCat) {
-      batch.push(...same.map(o => ({ ...o, cat: f.cat })));
+      batch.push(...same.map(o => ({ ...o, cat: f.cat, soft: undefined })));
       setProfile({ rules: { ...profile.rules, [ruleFor(op)]: f.cat } });
     }
     if (f.cur !== 'KZT') setProfile({ rates: { ...profile.rates, [f.cur]: rate } });
@@ -103,6 +104,7 @@ export function Edit({ id }: { id?: string }) {
           <input id="title" className="field" maxLength={60} placeholder={f.kind === 'in' ? t('Зарплата') : t('Например, Magnum')} value={f.title} onChange={e => setTitle(e.target.value)} />
           <span className="lab">{t('Категория')}</span>
           <button className="found wide" onClick={() => setCats(true)}><CatIcon id={f.cat} /><b className="grow">{t(catOf(f.cat).name)}</b><Icon n="down" s={16} /></button>
+          {old?.firm && activity(old) && f.cat === old.cat && <small>{old.soft ? t('Категория примерная. Вид деятельности по реестру компаний: {0}.', t(activity(old)!.label).toLowerCase()) : t('Вид деятельности по реестру компаний: {0}.', t(activity(old)!.label).toLowerCase())}</small>}
           {changedCat && <Switch on={always} onChange={setAlways} title={t('Всегда так для «{0}»', show(f.title.trim()))} hint={same.length ? t('Изменить ещё {0} {1} и запомнить на будущее', same.length, plural(same.length, 'такую операцию', 'такие операции', 'таких операций')) : t('Запомнить категорию на будущее')} />}
           <span className="lab">{f.kind === 'in' ? t('Куда пришли деньги') : t('Чем платили')}</span>
           <Chips wrap label={t('Источник')} value={f.source} onPick={source => up({ source })} items={(Object.keys(SOURCES) as Source[]).map(s => [s, t(SOURCES[s])] as [Source, string])} />

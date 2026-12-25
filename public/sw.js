@@ -1,5 +1,5 @@
 // Сеть в первую очередь, сохранённая копия — когда интернета нет
-const C = 'tiyn-v3', SHARE = 'tiyn-share';
+const C = 'tiyn-v4', SHARE = 'tiyn-share';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== C && x !== SHARE).map(x => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', e => {
