@@ -1,9 +1,9 @@
 'use client';
 import { useState } from 'react';
 import { newId, useData, useDraft, useStore } from '../store';
-import { back, Chips, go, Head, Seg, Switch, useMoney } from '../ui';
+import { back, Blank, CatGrid, CatIcon, Chips, go, Head, Icon, Seg, Sheet, Switch, useMoney } from '../ui';
 import { calc, press } from '../../lib/quick';
-import { catsFor, guess, ruleFor, ruleKey, SOURCES } from '../../lib/categories';
+import { cat as catOf, catsFor, guess, ruleFor, ruleKey, SOURCES } from '../../lib/categories';
 import { num, plural, tenge } from '../../lib/format';
 import { show } from '../../lib/report';
 import { priceChange } from '../../lib/receipt';
@@ -30,10 +30,10 @@ export function Edit({ id }: { id?: string }) {
     ? { expr: String(Math.round(old.amount)), cur: 'KZT', rate: '', kind: old.kind, cat: old.cat, picked: true, title: old.title, source: old.source, date: old.date, note: old.note, off: old.excluded || !!old.own }
     : { expr: '0', cur: 'KZT', rate: '', kind: 'out', cat: 'other', picked: false, title: '', source: 'cash', date: '', note: '', off: false });
   const [always, setAlways] = useState(false);
-  const [ask, setAsk] = useState(false);
+  const [ask, setAsk] = useState(false), [cats, setCats] = useState(false);
   const up = (p: Partial<F>) => set({ ...f, ...p });
 
-  if (id && !old) return <div className="page"><Head title={t('Операция')} to="ops" /><div className="card center"><b>{t('Операция не найдена')}</b><p className="muted">{t('Возможно, её удалили.')}</p><button className="btn" onClick={() => go('ops')}>{t('Ко всем операциям')}</button></div></div>;
+  if (id && !old) return <div className="page"><Head title={t('Операция')} to="ops" /><Blank icon="search" title={t('Операция не найдена')} text={t('Возможно, её удалили.')}><button className="btn" onClick={() => go('ops')}>{t('Ко всем операциям')}</button></Blank></div>;
 
   const typed = calc(f.expr), hasOp = /[+−]/.test(f.expr), date = f.date || now;
   const rate = f.cur === 'KZT' ? 1 : Number((f.rate || String(profile.rates[f.cur] ?? '')).replace(',', '.')) || 0;
@@ -81,7 +81,7 @@ export function Edit({ id }: { id?: string }) {
 
   return (
     <>
-      <div className="page withbar">
+      <div className="page">
         <Head title={old ? t('Операция') : t('Новая операция')} to={old ? 'ops' : 'add'} />
         {old?.stmt || old?.items || old?.url || old?.orig || wallet ? <section className="card facts">
           {old.stmt && <div><small>{t('Источник')}</small><span>{t('Выписка {0}', SOURCES[old.source])}</span></div>}
@@ -89,20 +89,20 @@ export function Edit({ id }: { id?: string }) {
           {old.orig && <div><small>{t('В валюте')}</small><span>{old.orig}</span></div>}
           {wallet && <div><small>{t('Наличные')}</small><a className="link2" href={'#cash-' + old.id}>{wallet.left < 1 ? t('разобрано') : t('Разобрать {0}', money(wallet.left))}</a></div>}
           {old.url && <div><small>{t('Чек')}</small><a className="link2" href={old.url} target="_blank" rel="noreferrer noopener">{t('Открыть на сайте ОФД')}</a></div>}
-          {old.items && <details open><summary><small>{t('Товары в чеке')}</small> {old.items.length}</summary>{old.items.map((x, i) => { const p = priceChange(ops, x, old.date, old.id); return <div className="place" key={i}><span className="grow">{x.name}{p && <small className={p.pct > 0 ? 'err' : 'in'}>{p.pct > 0 ? '+' : '−'}{Math.abs(p.pct)}%</small>}</span><b>{money(x.sum)}</b></div>; })}</details>}
+          {old.items && <details open><summary className="row"><span><small>{t('Товары в чеке')}</small> {old.items.length}</span><Icon n="down" s={16} /></summary>{old.items.map((x, i) => { const p = priceChange(ops, x, old.date, old.id); return <div className="place" key={i}><span className="grow">{x.name}{p && <small className={p.pct > 0 ? 'err' : 'in'}>{p.pct > 0 ? '+' : '−'}{Math.abs(p.pct)}%</small>}</span><b>{money(x.sum)}</b></div>; })}</details>}
         </section> : null}
         <Seg label={t('Вид операции')} value={f.kind} onPick={setKind} items={[['out', t('Расход')], ['in', t('Доход')]]} />
         <section className="card stack">
           <div className="amount" aria-live="polite"><small>{hasOp ? f.expr.replace(/\d+/g, x => num(Number(x))).replace(/([+−])/g, ' $1 ') + ' =' : f.cur !== 'KZT' && rate ? '= ' + tenge(typed * rate) : t('Сумма')}</small><strong>{num(typed)} <span>{CUR.find(c => c[0] === f.cur)![1]}</span></strong></div>
           {!old && <div className="four" role="group" aria-label={t('Валюта')}>{CUR.map(([c, s]) => <button key={c} aria-pressed={f.cur === c} onClick={() => up({ cur: c, rate: '' })}>{s} {c === 'KZT' ? '' : c}</button>)}</div>}
           {f.cur !== 'KZT' && <div className="limrow"><label htmlFor="rate">{t('Курс: 1 {0} =', f.cur)}</label><input id="rate" className="field" inputMode="decimal" placeholder="₸" value={f.rate || (profile.rates[f.cur] ?? '')} onChange={e => up({ rate: e.target.value.replace(/[^\d.,]/g, '') })} /></div>}
-          <div className="keys">{KEYS.map(k => <button key={k} className={k === '=' ? 'eq' : /[⌫+−C]/.test(k) ? 'fn' : ''} aria-label={NAMES[k] && t(NAMES[k])} onClick={() => up({ expr: press(f.expr, k) })}>{k}</button>)}</div>
+          <div className="keys">{KEYS.map(k => <button key={k} className={k === '=' ? 'eq' : /[⌫+−C]/.test(k) ? 'fn' : ''} aria-label={NAMES[k] && t(NAMES[k])} onClick={() => up({ expr: press(f.expr, k) })}>{k === '⌫' ? <Icon n="back" s={24} /> : k}</button>)}</div>
         </section>
         <section className="card stack">
           <label htmlFor="title">{f.kind === 'in' ? t('От кого или за что') : t('На что')}</label>
           <input id="title" className="field" maxLength={60} placeholder={f.kind === 'in' ? t('Зарплата') : t('Например, Magnum')} value={f.title} onChange={e => setTitle(e.target.value)} />
           <span className="lab">{t('Категория')}</span>
-          <Chips wrap label={t('Категория')} value={f.cat} onPick={c => up({ cat: c, picked: true })} items={catsFor(f.kind).map(c => [c.id, t(c.name)] as [string, string])} />
+          <button className="found wide" onClick={() => setCats(true)}><CatIcon id={f.cat} /><b className="grow">{t(catOf(f.cat).name)}</b><Icon n="down" s={16} /></button>
           {changedCat && <Switch on={always} onChange={setAlways} title={t('Всегда так для «{0}»', show(f.title.trim()))} hint={same.length ? t('Изменить ещё {0} {1} и запомнить на будущее', same.length, plural(same.length, 'такую операцию', 'такие операции', 'таких операций')) : t('Запомнить категорию на будущее')} />}
           <span className="lab">{f.kind === 'in' ? t('Куда пришли деньги') : t('Чем платили')}</span>
           <Chips wrap label={t('Источник')} value={f.source} onPick={source => up({ source })} items={(Object.keys(SOURCES) as Source[]).map(s => [s, t(SOURCES[s])] as [Source, string])} />
@@ -113,12 +113,13 @@ export function Edit({ id }: { id?: string }) {
           <input id="note" className="field" maxLength={120} placeholder={t('Необязательно')} value={f.note} onChange={e => up({ note: e.target.value })} />
           <Switch on={f.off} onChange={off => up({ off })} title={t('Не учитывать в аналитике')} hint={old?.own ? t(OWN_HINT[old.own]) : t('Например, купили другу, и он вернул деньги')} />
         </section>
-        {old && f.kind === 'out' && !old.own && <button className="textbtn" onClick={plan}>{t('Сделать регулярным платежом')}</button>}
+        {old && f.kind === 'out' && !old.own && <button className="textbtn" onClick={plan}><Icon n="repeat" s={20} />{t('Сделать регулярным платежом')}</button>}
         {old && (ask
-          ? <div className="card stack"><b>{t('Удалить эту операцию?')}</b><div className="two"><button className="btn ghost" onClick={() => setAsk(false)}>{t('Отмена')}</button><button className="btn red" onClick={remove}>{t('Удалить')}</button></div></div>
-          : <button className="textbtn red" onClick={() => setAsk(true)}>{t('Удалить операцию')}</button>)}
+          ? <div className="card stack"><b>{t('Удалить эту операцию?')}</b><div className="two"><button className="btn plain" onClick={() => setAsk(false)}>{t('Отмена')}</button><button className="btn red" onClick={remove}>{t('Удалить')}</button></div></div>
+          : <button className="textbtn red" onClick={() => setAsk(true)}><Icon n="trash" s={20} />{t('Удалить операцию')}</button>)}
       </div>
       <div className="bar"><button className="btn" disabled={!total || date > now} onClick={save}>{!typed ? t('Введите сумму') : !rate ? t('Впишите курс') : old ? t('Сохранить') : f.kind === 'in' ? t('Записать доход') : t('Записать трату')}</button></div>
+      <Sheet open={cats} onClose={() => setCats(false)} title={t('Категория')}><CatGrid label={t('Категория')} ids={catsFor(f.kind).map(c => c.id)} value={f.cat} onPick={c => { up({ cat: c, picked: true }); setCats(false); }} /></Sheet>
     </>
   );
 }

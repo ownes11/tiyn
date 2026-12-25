@@ -1,22 +1,27 @@
 'use client';
 import { useState } from 'react';
 import { useData, useStore } from '../store';
-import { go, Icon, Seg, useMoney, Way } from '../ui';
-import { addDays, addMonths, dayMonth, daysIn, monthLabel, monthOf, monthShort, weekday, weekStart } from '../../lib/dates';
+import { Blank, go, Icon, openOps, Rank, Seg, useMoney, Way } from '../ui';
+import { addDays, addMonths, dayMonth, daysBetween, daysIn, monthLabel, monthOf, monthShort, weekday, weekStart } from '../../lib/dates';
 import { between, biggest, byCat, bySource, counted, delta, inMonth, sum, topDay } from '../../lib/stats';
+import { lastMonth } from '../../lib/insights';
 import { cat } from '../../lib/categories';
 import { num } from '../../lib/format';
 import { show } from '../../lib/report';
 import { t } from '../../lib/i18n';
 
 type P = 'week' | 'month' | 'year';
+const monthsBetween = (a: string, b: string) => (Number(b.slice(0, 4)) - Number(a.slice(0, 4))) * 12 + Number(b.slice(5, 7)) - Number(a.slice(5, 7));
 export function Stats() {
   const { now } = useStore();
   const { ops: all, profile } = useData();
   const money = useMoney();
+  const ops = counted(all), last = lastMonth(ops, now);
+  // Открываем тот период, где есть данные, а не пустое начало месяца
+  const start = (x: P) => { const d = ops.reduce((a, o) => (o.date > a && o.date <= now ? o.date : a), '') || now; return x === 'month' ? monthsBetween(last, now) : x === 'week' ? daysBetween(weekStart(d), weekStart(now)) / 7 : Number(now.slice(0, 4)) - Number(d.slice(0, 4)); };
   const [p, setP] = useState<P>('month');
-  const [at, setAt] = useState(0); // сколько периодов назад
-  const ops = counted(all);
+  const [at, setAt] = useState(() => start('month')); // сколько периодов назад
+  const [full, setFull] = useState(false);
   const first = ops.reduce((a, o) => (o.date < a ? o.date : a), now);
 
   let from: string, to: string, label: string, bars: { n: string; full: string; v: number; on: boolean; pick?: () => void }[];
@@ -35,58 +40,50 @@ export function Stats() {
     bars = Array.from({ length: 12 }, (_, i) => { const x = `${y}-${String(i + 1).padStart(2, '0')}`; return { n: monthShort(x).charAt(0), full: monthLabel(x), v: sum(inMonth(ops, x)), on: x === monthOf(now) }; });
   }
   const list = between(ops, from, to), total = sum(list), income = sum(list, 'in');
-  const cats = byCat(list), top = cats.length > 7 ? cats.slice(0, 6) : cats, rest = total - top.reduce((s, x) => s + x[1], 0);
-  const parts = [...top.map(([c, v]) => ({ n: t(cat(c).name), color: cat(c).color, v })), ...(rest > 0 ? [{ n: t('Остальное'), color: '#AEBCCA', v: rest }] : [])];
-  let acc = 0;
-  const stops = parts.map(x => { const a = acc; acc += (x.v / total) * 100; return `${x.color} ${a}% ${acc}%`; }).join(', ');
-  const max = Math.max(1, ...bars.map(b => b.v));
+  const cats = byCat(list), shown = full ? cats : cats.slice(0, 6);
+  const max = Math.max(1, ...bars.map(b => b.v)), top = Math.max(1, total, income);
   const end = to < now ? to : now, begin = from > first ? from : first;
-  const days = Math.max(1, Math.round((Date.parse(end) - Date.parse(begin)) / 864e5) + 1);
+  const days = Math.max(1, daysBetween(begin, end) + 1);
   const td = topDay(list), big = biggest(list), src = bySource(list), cardPct = total ? Math.round(((src.kaspi + src.halyk) / total) * 100) : 0;
   const d = p === 'month' ? delta(all, monthOf(from), now) : null;
   const pctOf = (v: number) => { const x = (v / total) * 100; return x > 0 && x < 1 ? '<1%' : Math.round(x) + '%'; };
-  const step = (n: number) => setAt(Math.max(0, at + n));
+  const step = (n: number) => { setAt(Math.max(0, at + n)); setFull(false); };
 
   return (
-    <div className="page">
+    <div className="page wide">
       <h1>{t('Аналитика')}</h1>
-      <Seg label={t('Период')} value={p} onPick={v => { setP(v); setAt(0); }} items={[['week', t('Неделя')], ['month', t('Месяц')], ['year', t('Год')]]} />
-      <div className="period"><button className="ico" disabled={from <= first} onClick={() => step(1)} aria-label={t('Предыдущий период')}><Icon n="left" s={20} /></button><b aria-live="polite">{label}</b><button className="ico" disabled={!at} onClick={() => step(-1)} aria-label={t('Следующий период')}><Icon n="right" s={20} /></button></div>
-
-      {!total ? <div className="card center"><b>{t('Расходов за этот период нет')}</b><p className="muted">{t('Выберите другой период или загрузите выписку.')}</p><button className="btn" onClick={() => go('upload')}>{t('Загрузить выписки')}</button></div> : <>
+      <Seg label={t('Период')} value={p} onPick={v => { setP(v); setAt(start(v)); setFull(false); }} items={[['week', t('Неделя')], ['month', t('Месяц')], ['year', t('Год')]]} />
+      <div className="period"><button className="ico" disabled={from <= first} onClick={() => step(1)} aria-label={t('Предыдущий период')}><Icon n="left" s={18} /></button><b aria-live="polite">{label}</b><button className="ico" disabled={!at} onClick={() => step(-1)} aria-label={t('Следующий период')}><Icon n="right" s={18} /></button></div>
+      <div className="cols"><div>
         <section className="card">
-          <h2>{t('По категориям')}</h2>
-          <div className="donutrow">
-            <div className="donut" style={{ background: `conic-gradient(${stops})` }}><div><small>{t('Всего')}</small><b>{money(total)}</b></div></div>
-            <ul className="legend">{parts.map(x => <li key={x.n}><i style={{ background: x.color }} /><span>{x.n}</span><b>{pctOf(x.v)}</b></li>)}</ul>
-          </div>
+          <div className="row"><span><small>{t('Потрачено')}</small><b className="huge">{money(total)}</b></span><small>{t('тыс. ₸')}</small></div>
+          <div className="bars">{bars.map((b, i) => {
+            const v = profile.hideSums ? '' : !b.v ? '' : b.v < 9950 ? (b.v / 1000).toFixed(1).replace('.', ',').replace(',0', '') : num(b.v / 1000);
+            const inner = <><small>{v}</small><i style={{ height: b.v ? Math.max(4, (b.v / max) * 96) : 2 }} /><span>{b.n}</span></>;
+            const title = `${b.full}: ${money(b.v)}`, cls = b.on ? 'on' : '';
+            return b.pick ? <button key={i} className={cls} onClick={b.pick} aria-label={title} aria-pressed={b.on}>{inner}</button> : <div key={i} className={cls} role="img" aria-label={title}>{inner}</div>;
+          })}</div>
         </section>
-        {p === 'month' && <Way to={'report-' + monthOf(from)} icon="chart" title={t('Полный разбор месяца')} hint={t('Категории, места, люди, дни и советы')} />}
-        <div className="two">
+        {!total ? <Blank icon="chart" title={t('Расходов за этот период нет')} text={t('Выберите другой период или загрузите выписку.')}><button className="btn" onClick={() => go('upload')}>{t('Загрузить выписки')}</button></Blank>
+          : <section className="card"><h2>{t('По категориям')}</h2>
+            {shown.map(([c, v]) => <Rank key={c} id={c} title={t(cat(c).name)} sum={money(v)} part={v / cats[0][1]} hint={pctOf(v)} onClick={() => openOps(p === 'month' ? { cat: c, month: monthOf(from) } : { cat: c })} />)}
+            {cats.length > shown.length && <button className="textbtn" onClick={() => setFull(true)}>{t('Показать ещё: {0}', cats.length - shown.length)}</button>}</section>}
+      </div><div>
+        {total > 0 && p === 'month' && <Way main to={'report-' + monthOf(from)} icon="magic" title={t('Полный разбор месяца')} hint={t('Главное, нетипичные траты и где сэкономить')} />}
+        {(total > 0 || income > 0) && <section className="card stack">
+          <h2>{t('Доходы и расходы')}</h2>
+          {([[t('Доход'), income, 'var(--brand)'], [t('Расход'), total, 'var(--cash)']] as const).map(([n, v, c]) => <div key={n}><div className="row"><small>{n}</small><b>{money(v)}</b></div><span className="track tall"><i style={{ width: (v / top) * 100 + '%', background: c }} /></span></div>)}
+          <div className="row"><small>{income >= total ? t('Осталось') : t('Больше дохода на')}</small><b className={income >= total ? 'in' : 'err'}>{money(Math.abs(income - total))}</b></div>
+          {total > 0 && <div className="row"><small>{t('Картами {0}%, наличными {1}%', cardPct, 100 - cardPct)}</small></div>}
+        </section>}
+        {total > 0 && <div className="two">
           <div className="card tile"><small>{t('В среднем в день')}</small><b>{money(total / days)}</b></div>
+          {d ? <div className="card tile"><small>{d.partial ? t('К тем же числам прошлого месяца') : t('К прошлому месяцу')}</small><b className={!d.pct ? '' : d.pct > 0 ? 'err' : 'in'}>{d.pct === null ? t('Нет данных') : (d.pct > 0 ? '+' : d.pct < 0 ? '−' : '') + Math.abs(d.pct) + '%'}</b></div>
+            : <div className="card tile"><small>{t('Операций')}</small><b>{list.length}</b></div>}
           <div className="card tile"><small>{t('Самый дорогой день')}</small><b>{money(td![1])}</b><small>{dayMonth(td![0])}</small></div>
           <a className="card tile" href={'#edit-' + big!.id}><small>{t('Самая крупная трата')}</small><b>{money(big!.amount)}</b><small>{show(big!.title)}, {dayMonth(big!.date)}</small></a>
-          {d ? <div className="card tile"><small>{d.partial ? t('К тем же числам прошлого месяца') : t('К прошлому месяцу')}</small><b>{d.pct === null ? t('Нет данных') : (d.pct > 0 ? '+' : d.pct < 0 ? '−' : '') + Math.abs(d.pct) + '%'}</b>{d.pct !== null && <small>{t('было {0}', money(d.was))}</small>}</div>
-            : <div className="card tile"><small>{t('Операций')}</small><b>{list.length}</b></div>}
-        </div>
-      </>}
-
-      <section className="card">
-        <div className="row"><h2>{p === 'week' ? t('По дням') : t('По месяцам')}</h2><small>{t('тыс. ₸')}</small></div>
-        <div className="bars">{bars.map((b, i) => {
-          const v = profile.hideSums ? '' : !b.v ? '' : b.v < 9950 ? (b.v / 1000).toFixed(1).replace('.', ',').replace(',0', '') : num(b.v / 1000);
-          const inner = <><small>{v}</small><i style={{ height: b.v ? Math.max(4, (b.v / max) * 96) : 2 }} className={b.on ? 'on' : ''} /><span>{b.n}</span></>;
-          const title = `${b.full}: ${money(b.v)}`;
-          return b.pick ? <button key={i} onClick={b.pick} aria-label={title} aria-pressed={b.on}>{inner}</button> : <div key={i} role="img" aria-label={title}>{inner}</div>;
-        })}</div>
-      </section>
-
-      {(total > 0 || income > 0) && <section className="card stack">
-        <h2>{t('Доходы и расходы')}</h2>
-        <dl className="lines"><div><dt>{t('Доход')}</dt><dd className="in">{money(income)}</dd></div><div><dt>{t('Расход')}</dt><dd>{money(total)}</dd></div><div><dt>{income >= total ? t('Осталось') : t('Потрачено сверх дохода')}</dt><dd>{money(Math.abs(income - total))}</dd></div></dl>
-        {total > 0 && <><div className="split light" aria-hidden="true"><i style={{ flexGrow: cardPct }} /><i className="y" style={{ flexGrow: 100 - cardPct }} /></div>
-          <div className="row"><small>{t('Карты')} {cardPct}%</small><small>{t('Наличные')} {100 - cardPct}%</small></div></>}
-      </section>}
+        </div>}
+      </div></div>
     </div>
   );
 }

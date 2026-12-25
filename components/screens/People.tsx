@@ -1,7 +1,7 @@
 'use client';
 import { useMemo } from 'react';
 import { useData, useStore } from '../store';
-import { Head, openOps, useMoney } from '../ui';
+import { Blank, CatIcon, go, Head, openOps, useMoney } from '../ui';
 import { cat, OUT, personOf, ruleFor } from '../../lib/categories';
 import { OWN_RULE } from '../../lib/import';
 import { addMonths, monthOf } from '../../lib/dates';
@@ -43,18 +43,18 @@ export function People() {
 
   return (
     <div className="page">
-      <Head title={t('Переводы людям')} to="home" />
+      <Head title={t('Переводы людям')} to="more" />
       <p className="muted">{t('Многие платят за товары и услуги переводом на карту. Отметьте один раз, что это за перевод, и Tiyn применит это ко всем следующим.')}</p>
-      {!list.length ? <div className="card center"><b>{t('Переводов пока нет')}</b><p className="muted">{t('Они появятся после загрузки выписки.')}</p><a className="btn aslink" href="#upload">{t('Загрузить выписки')}</a></div>
+      {!list.length ? <Blank icon="users" title={t('Переводов пока нет')} text={t('Они появятся после загрузки выписки.')}><button className="btn" onClick={() => go('upload')}>{t('Загрузить выписки')}</button></Blank>
         : <div className="card row"><span><small>{t('Переведено за 3 месяца')}</small><b className="big">{money(recent.reduce((s, p) => s + p.total, 0))}</b></span><span className="right"><small>{t('Получателей')}</small><b className="big">{recent.length}</b></span></div>}
       {list.slice(0, 40).map(p => {
         const c = p.out.at(-1)!.cat, now3 = c === 'transfer' ? '' : ['family', 'debt', 'gift'].includes(c) ? c : 'buy';
         return (
           <section className="card stack" key={p.key}>
-            <div className="row"><button className="plainbtn grow" onClick={() => openOps(p.name)}><b>{p.name}</b><small>{p.out.length} {plural(p.out.length, 'перевод', 'перевода', 'переводов')}{p.in.length ? ' · ' + t('обратно {0}', money(p.in.reduce((s, o) => s + o.amount, 0))) : ''}</small></button><b className="sum">{money(p.total || p.out.reduce((s, o) => s + o.amount, 0))}</b></div>
+            <div className="row"><CatIcon id={c} /><button className="plainbtn grow" onClick={() => openOps({ q: p.name })}><b>{p.name}</b><small>{p.out.length} {plural(p.out.length, 'перевод', 'перевода', 'переводов')}{p.in.length ? ', ' + t('обратно {0}', money(p.in.reduce((s, o) => s + o.amount, 0))) : ''}</small></button><b className="sum">{money(p.total || p.out.reduce((s, o) => s + o.amount, 0))}</b></div>
             <div className="four" role="group" aria-label={p.name}>{KINDS.map(([k, n]) => <button key={k} aria-pressed={now3 === k} onClick={() => set(p, k === 'buy' ? 'market' : k)}>{t(n)}</button>)}</div>
             {now3 === 'buy' ? <select id={'pc-' + p.key} className="field pick" aria-label={t('Категория')} value={c} onChange={e => set(p, e.target.value)}>{OUT.filter(x => !['transfer', 'family', 'debt', 'gift', 'withdraw', 'fee'].includes(x.id)).map(x => <option key={x.id} value={x.id}>{t(x.name)}</option>)}</select>
-              : <div className="row"><small className="grow">{t(HINT[c] ?? HINT.transfer)}</small>{!now3 && <button className="textbtn" onClick={() => set(p, OWN_RULE)}>{t('Это я')}</button>}</div>}
+              : <div className="row"><small className="grow">{t(HINT[c] ?? HINT.transfer)}</small>{!now3 && <button className="textbtn" onClick={() => set(p, OWN_RULE)}>{t('Это мой счёт')}</button>}</div>}
           </section>
         );
       })}

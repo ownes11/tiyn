@@ -10,6 +10,7 @@
     "vendor": "node scripts/copy-vendor.mjs",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.ts",
+    "icons": "node scripts/icons.mjs",
     "preview": "node scripts/build-preview.mjs"
   },
   "dependencies": {
@@ -22,6 +23,7 @@
     "zxing-wasm": "^3.1.9"
   },
   "devDependencies": {
+    "@phosphor-icons/core": "^2.1.1",
     "@types/node": "^22.20.8",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",

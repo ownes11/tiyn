@@ -1,5 +1,6 @@
 import type { Op } from './types.ts';
-import { addMonths, monthOf, daysIn, dayMonth, monthGen } from './dates.ts';
+import { addMonths, monthOf, daysIn, dayMonth, monthGen, monthName } from './dates.ts';
+import { lastMonth } from './insights.ts';
 import { cat, personOf } from './categories.ts';
 import { byCat, counted, delta, groupTitles, inMonth, sum } from './stats.ts';
 import { plural, tenge } from './format.ts';
@@ -8,15 +9,21 @@ import { t } from './i18n.ts';
 
 export interface Answer { text: string; rows: [string, string, string][]; note?: string }
 
+/** Пока в новом месяце нет трат, отвечаем про последний месяц, где они есть, и говорим, про какой */
+function when(all: Op[], now: string) {
+  const m = lastMonth(counted(all).filter(o => o.kind === 'out'), now), cur = m === monthOf(now);
+  return { m, text: cur ? t('в этом месяце') : t('за {0}', monthName(m).toLowerCase()) };
+}
+
 /** Готовые вопросы. Ответы считаются по операциям обычным кодом, ИИ здесь не участвует. */
 export const QUESTIONS: { id: string; q: string; run: (ops: Op[], now: string) => Answer }[] = [
   {
     id: 'top', q: 'На что уходит больше всего?',
     run(all, now) {
-      const ops = inMonth(counted(all), monthOf(now)), total = sum(ops);
-      if (!total) return { text: t(t('в этом месяце пока нет расходов.')), rows: [] };
+      const w = when(all, now), ops = inMonth(counted(all), w.m), total = sum(ops);
+      if (!total) return { text: t('расходов пока нет.'), rows: [] };
       return {
-        text: t('в этом месяце вы потратили {0}. Больше всего ушло сюда:', tenge(total)),
+        text: t('{0} вы потратили {1}. Больше всего ушло сюда:', w.text, tenge(total)),
         rows: byCat(ops).slice(0, 4).map(([c, v]) => [t(cat(c).name), t('{0}% расходов', Math.round((v / total) * 100)), tenge(v)]),
       };
     },
@@ -33,21 +40,22 @@ export const QUESTIONS: { id: string; q: string; run: (ops: Op[], now: string) =
   {
     id: 'grow', q: 'Что выросло с прошлого месяца?',
     run(all, now) {
-      const ops = counted(all), m = monthOf(now), d = delta(all, m, now);
+      const ops = counted(all), { m } = when(all, now), d = delta(all, m, now);
       if (!d.was) return { text: t('пока не с чем сравнить: за прошлый месяц расходов нет.'), rows: [] };
       const prev = Object.fromEntries(byCat(inMonth(ops, d.prev).filter(o => Number(o.date.slice(8)) <= d.day)));
       const up = byCat(inMonth(ops, m)).map(([c, v]) => [c, v, prev[c] ?? 0] as const).filter(x => x[1] > x[2]).sort((a, b) => b[1] - b[2] - (a[1] - a[2])).slice(0, 3);
-      const span = `1–${d.day} ${monthGen(d.prev)}`;
-      if (!up.length) return { text: t('ни одна категория не выросла: сравнили с {0}.', span), rows: [] };
-      return { text: t('сильнее всего выросли, если сравнить с {0}:', span), rows: up.map(([c, v, w]) => [t(cat(c).name), w ? t('было {0}', tenge(w)) : t('раньше не было'), '+' + tenge(v - w)]) };
+      const span = d.partial ? `1–${d.day} ${monthGen(d.prev)}` : monthName(d.prev).toLowerCase();
+      const name = monthName(m).toLowerCase();
+      if (!up.length) return { text: t('ни одна категория не выросла: сравнили {0} и {1}.', name, span), rows: [] };
+      return { text: t('сильнее всего выросли, если сравнить {0} и {1}:', name, span), rows: up.map(([c, v, w]) => [t(cat(c).name), w ? t('было {0}', tenge(w)) : t('раньше не было'), '+' + tenge(v - w)]) };
     },
   },
   {
     id: 'often', q: 'Где я плачу чаще всего?',
     run(all, now) {
-      const g = groupTitles(inMonth(counted(all), monthOf(now))).sort((a, b) => b.count - a.count || b.total - a.total).slice(0, 4);
-      if (!g.length) return { text: t(t('в этом месяце пока нет расходов.')), rows: [] };
-      return { text: t('в этом месяце чаще всего вы платили здесь:'), rows: g.map(x => [show(x.title), `${x.count} ${plural(x.count, 'раз', 'раза', 'раз')}, ${t('в среднем {0}', tenge(x.total / x.count))}`, tenge(x.total)]) };
+      const w = when(all, now), g = groupTitles(inMonth(counted(all), w.m)).sort((a, b) => b.count - a.count || b.total - a.total).slice(0, 4);
+      if (!g.length) return { text: t('расходов пока нет.'), rows: [] };
+      return { text: t('{0} чаще всего вы платили здесь:', w.text), rows: g.map(x => [show(x.title), `${x.count} ${plural(x.count, 'раз', 'раза', 'раз')}, ${t('в среднем {0}', tenge(x.total / x.count))}`, tenge(x.total)]) };
     },
   },
   {

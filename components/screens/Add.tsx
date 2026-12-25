@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { newId, useData, useDraft, useStore } from '../store';
-import { Chips, go, Icon, Way } from '../ui';
+import { CatIcon, Chips, go, Icon, Way } from '../ui';
 import { parseQuick } from '../../lib/quick';
 import { catsFor, SOURCES } from '../../lib/categories';
 import { plural, tenge } from '../../lib/format';
@@ -30,7 +30,7 @@ function Mic({ onText }: { onText: (s: string) => void }) {
     rec.current = r; setOn(true);
     try { r.start(); } catch { setOn(false); }
   };
-  return <button className={on ? 'mic on' : 'mic'} onClick={toggle} aria-pressed={on} aria-label={on ? t('Остановить запись') : t('Сказать голосом')}><Icon n="mic" s={22} /></button>;
+  return <button className={on ? 'mic on' : 'mic'} onClick={toggle} aria-pressed={on} aria-label={on ? t('Остановить запись') : t('Сказать голосом')}><Icon n="mic" s={24} /></button>;
 }
 
 export function Add() {
@@ -49,15 +49,15 @@ export function Add() {
   return (
     <div className="page">
       <h1>{t('Добавить')}</h1>
-      <a className="way dark" href="#upload"><span className="round b"><Icon n="file" /></span><span className="grow"><b>{t('Выписки из банка (PDF)')}</b><small>{t('Kaspi и Halyk сразу. Все операции и полный разбор месяца')}</small></span><Icon n="right" s={18} /></a>
-      <Way to="receipt" icon="qr" title={t('Чек')} hint={t('QR-код или фото: сумма, дата и товары')} />
+      <Way main to="upload" icon="file" title={t('Выписки из банка (PDF)')} hint={t('Kaspi и Halyk сразу. Все операции и полный разбор месяца')} />
+      <Way solo to="receipt" icon="qr" title={t('Чек')} hint={t('QR-код или фото: сумма, дата и товары')} />
       <section className="card stack">
         <label htmlFor="quick"><b>{t('Наличные: скажите или напишите')}</b></label>
         <div className="inline top"><textarea id="quick" className="field" rows={2} placeholder={t('такси 1500 и шаурма 1200')} value={d.text} onChange={e => set({ ...d, text: e.target.value, cats: {} })} /><Mic onText={text => set({ ...d, text, cats: {} })} /></div>
         {!d.text.trim() && <small>{t('Можно несколько трат сразу, суммы цифрами или словами: «кофе девятьсот».')}</small>}
         {d.text.trim() && !found.length && <small>{t('Допишите сумму, например «кофе 900»')}</small>}
         {found.map((x, i) => (
-          <div className="found" key={i}>
+          <div className="found" key={i}><CatIcon id={x.cat} s={42} />
             <span className="grow"><b>{x.title}</b>
               <select id={'fcat-' + i} aria-label={t('Категория: {0}', x.title)} value={x.cat} onChange={e => set({ ...d, cats: { ...d.cats, [i]: e.target.value } })}>{catsFor(x.kind).map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select></span>
             <span className={x.kind === 'in' ? 'sum in' : 'sum'}>{x.kind === 'in' ? '+' : '−'}{tenge(x.amount)}</span>
@@ -67,8 +67,8 @@ export function Add() {
           <Chips label={t('Откуда деньги')} value={d.source} onPick={source => set({ ...d, source })} items={(Object.keys(SOURCES) as Source[]).map(s => [s, t(SOURCES[s])] as [Source, string])} />
           <button className="btn" onClick={save}>{found.length === 1 ? t('Записать на сегодня') : t('Записать все {0} на сегодня', found.length)}</button></>}
       </section>
-      <Way to="manual" icon="cash" tone="g" title={t('Ввести по полям')} hint={t('Расход или доход, калькулятор, валюта, другая дата')} />
-      <p className="info"><span><b>{t('Как это работает')}</b><br />{t('Tiyn сам убирает дубли и переводы между вашими счетами, а каждой трате подбирает категорию. Категорию всегда можно поправить, и Tiyn её запомнит.')}</span></p>
+      <Way solo to="manual" icon="keys" title={t('Ввести по полям')} hint={t('Расход или доход, калькулятор, валюта, другая дата')} />
+      <p className="info"><Icon n="info" s={20} /><span>{t('Tiyn сам убирает дубли и переводы между вашими счетами, а каждой трате подбирает категорию. Категорию всегда можно поправить, и Tiyn её запомнит.')}</span></p>
     </div>
   );
 }

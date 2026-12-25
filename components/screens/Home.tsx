@@ -1,13 +1,14 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { useData, useStore } from '../store';
-import { Coin, Icon, OpRow, useMoney } from '../ui';
-import { addMonths, dayShort, monthLabel, monthOf } from '../../lib/dates';
-import { allowance, bySource, counted, delta, inMonth, sum } from '../../lib/stats';
-import { alerts } from '../../lib/alerts';
-import { unknown } from '../../lib/review';
-import { cat } from '../../lib/categories';
+import { go, Guilloche, Icon, openOps, OpRow, Pace, Rank, useBadges, useMask, useMoney, Way } from '../ui';
+import { addMonths, dayShort, monthLabel, monthName, monthOf } from '../../lib/dates';
+import { allowance, byCat, bySource, counted, delta, inMonth, sum } from '../../lib/stats';
+import { cat, SOURCES } from '../../lib/categories';
+import { clarity } from '../../lib/review';
+import { lastMonth, pace, unusual } from '../../lib/insights';
 import { versus } from '../../lib/report';
+import { plural } from '../../lib/format';
 import { demoLimits, demoOps } from '../../lib/demo';
 import { t } from '../../lib/i18n';
 
@@ -23,83 +24,96 @@ export function useDemo() {
 export function Home() {
   const { now, setProfile } = useStore();
   const { profile, ops } = useData();
-  const money = useMoney(), demo = useDemo();
+  const money = useMoney(), mask = useMask(), demo = useDemo(), { news, sort } = useBadges();
   const [month, setMonth] = useState<string | null>(null);
-  const news = useMemo(() => alerts(ops, profile, now).filter(a => !profile.seen.includes(a.id)).length, [ops, profile, now]);
-  const check = useMemo(() => unknown(ops, profile.rules).length, [ops, profile.rules]);
   const first = ops.reduce((a, o) => (o.date < a ? o.date : a), now).slice(0, 7);
   // Пока в новом месяце пусто, показываем последний месяц с данными
-  const last = ops.reduce((a, o) => (o.date > a ? o.date : a), '').slice(0, 7);
-  const m = month ?? (last && last < monthOf(now) ? last : monthOf(now));
+  const m = month ?? lastMonth(ops, now), cur = m === monthOf(now), lim = profile.limits;
+  const clear = useMemo(() => clarity(ops, profile.rules, m), [ops, profile.rules, m]);
+  const odd = useMemo(() => unusual(ops, m, now, profile.okay), [ops, m, now, profile.okay]);
+  const line = useMemo(() => pace(ops, m, now), [ops, m, now]);
 
   const hello = (
-    <header className="hello row">
-      <a href="#profile" aria-label={t('Профиль')}><Coin>{profile.name.charAt(0)}</Coin><span><small>Сәлем,</small><b>{profile.name}</b></span></a>
-      <a className="bell" href="#alerts" aria-label={t('Уведомления') + (news ? ': ' + news : '')}><Icon n="bell" />{news > 0 && <i>{news}</i>}</a>
-    </header>
+    <div className="row">
+      <a className="me" href="#profile" aria-label={t('Настройки')}><span className="ava" style={{ width: 44, height: 44, fontSize: 18 }}>{profile.name.charAt(0)}</span><span><small>Сәлем,</small><b>{profile.name}</b></span></a>
+      <span className="row" style={{ gap: 8 }}>
+        {ops.length > 0 && <button className="hbtn" aria-pressed={profile.hideSums} aria-label={profile.hideSums ? t('Показать суммы') : t('Скрыть суммы')} onClick={() => setProfile({ hideSums: !profile.hideSums })}><Icon n={profile.hideSums ? 'eyeOff' : 'eye'} s={22} /></button>}
+        <a className="hbtn" href="#alerts" aria-label={t('Уведомления') + (news ? ': ' + news : '')}><Icon n="bell" s={22} />{news > 0 && <i>{news}</i>}</a>
+      </span>
+    </div>
   );
 
   if (!ops.length) return (
     <div className="page">
-      {hello}
-      <h1>{t('Начнём с данных')}</h1>
-      <section className="empty"><small>{t('Потрачено за месяц')}</small><strong>— ₸</strong><p>{t('Загрузите выписку или запишите трату, и здесь появится картина ваших расходов.')}</p></section>
-      {([['upload', 'Загрузите выписки Kaspi и Halyk', 'Сразу появятся все операции и полный разбор месяца'], ['receipt', 'Добавьте чек', 'QR-код или фото, если платили наличными'], ['add', 'Запишите наличные', 'Одной строкой: «такси 1500 и шаурма 1200»']] as const).map(([to, a, b], i) => (
-        <a className={i ? 'way' : 'way main'} href={'#' + to} key={to}><span className="step">{i + 1}</span><span className="grow"><b>{t(a)}</b><small>{t(b)}</small></span><Icon n="right" s={18} /></a>
-      ))}
-      <button className="btn ghost" onClick={demo}>{t('Посмотреть на выдуманных данных')}</button>
-      <p className="info"><Icon n="lock" s={18} /><span>{t('Tiyn не просит пароли от банков. Выписку вы скачиваете сами, она читается на этом устройстве.')}</span></p>
+      <section className="hero top"><Guilloche />{hello}
+        <div style={{ position: 'relative', paddingTop: 24 }}><h1>{t('Узнайте, куда уходят деньги')}</h1><p className="hint" style={{ marginTop: 8 }}>{t('Загрузите выписку, и Tiyn разложит месяц по категориям, местам и людям.')}</p></div>
+        <a className="btn mint" href="#upload"><Icon n="file" s={20} />{t('Загрузить выписки')}</a></section>
+      <div className="group">
+        <Way to="receipt" icon="qr" title={t('Добавить чек')} hint={t('QR-код или фото, если платили наличными')} />
+        <Way to="add" icon="cash" title={t('Записать наличные')} hint={t('Одной строкой: «такси 1500 и шаурма 1200»')} />
+      </div>
+      <button className="btn ghost" onClick={demo}><Icon n="eye" s={20} />{t('Посмотреть на выдуманных данных')}</button>
+      <p className="info"><Icon n="shield" s={20} /><span>{t('Tiyn не просит пароли от банков. Выписку вы скачиваете сами, она читается на этом устройстве.')}</span></p>
     </div>
   );
 
-  const list = inMonth(counted(ops), m), d = delta(ops, m, now), src = bySource(list), income = sum(list, 'in');
-  const cur = m === monthOf(now), lim = profile.limits, al = allowance(ops, lim, now);
+  const list = inMonth(counted(ops), m), d = delta(ops, m, now), src = bySource(list), income = sum(list, 'in'), al = allowance(ops, lim, now);
+  const cats = byCat(list), top = cats.slice(0, 5);
   const pct = lim.total ? Math.round((d.cur / lim.total) * 100) : 0;
-  const card = src.kaspi + src.halyk;
   const latest = inMonth(ops, m).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).slice(0, 5);
-  const over = cur ? Object.entries(lim.cats).map(([c, l]) => ({ c, l, v: sum(list.filter(o => o.cat === c)) })).filter(x => x.l > 0 && x.v > x.l) : [];
+  const banks = (['kaspi', 'halyk', 'cash'] as const).filter(s => src[s] > 0);
 
   return (
-    <div className="page">
-      {hello}
-      <section className="hero">
+    <div className="page wide">
+      <section className="hero top">
+        {hello}
         <div className="row">
-          <div className="months">
-            <button className="ico" disabled={m <= first} onClick={() => setMonth(addMonths(m, -1))} aria-label={t('Предыдущий месяц')}><Icon n="left" s={18} w={2.5} /></button>
+          <div className="months" style={{ marginLeft: -12 }}>
+            <button className="ico" disabled={m <= first} onClick={() => setMonth(addMonths(m, -1))} aria-label={t('Предыдущий месяц')}><Icon n="left" s={18} /></button>
             <span aria-live="polite">{monthLabel(m)}</span>
-            <button className="ico" disabled={cur} onClick={() => setMonth(addMonths(m, 1))} aria-label={t('Следующий месяц')}><Icon n="right" s={18} w={2.5} /></button>
+            <button className="ico" disabled={cur} onClick={() => setMonth(addMonths(m, 1))} aria-label={t('Следующий месяц')}><Icon n="right" s={18} /></button>
           </div>
-          <button className="pill" aria-pressed={profile.hideSums} onClick={() => setProfile({ hideSums: !profile.hideSums })}><Icon n="eye" s={16} />{profile.hideSums ? t('Показать') : t('Скрыть')}</button>
         </div>
-        <div><small>{t('Потрачено')}</small><strong>{money(d.cur)}</strong><p>{versus(d)}</p></div>
+        <div><h1 className="sr">{t('Главная')}</h1><small>{t('Потрачено')}</small><strong>{money(d.cur)}</strong>
+          <p className={'delta ' + (d.pct === null || !d.pct ? '' : d.pct > 0 ? 'bad' : 'good')}>{d.pct ? <Icon n={d.pct > 0 ? 'up' : 'downTrend'} s={18} /> : null}{versus(d)}</p></div>
+        {d.cur > 0 && <Pace key={m} days={line.days} cur={line.cur} was={line.was} limit={cur ? lim.total : 0} curName={monthName(m)} prevName={monthName(line.prev)} label={t('Как копились траты: {0}', monthLabel(m)) + '. ' + versus(d)} />}
+        {banks.length > 0 && <div className="stack" style={{ gap: 12 }}>
+          <div className="split" aria-hidden="true">{banks.map(s => <i key={s} style={{ flexGrow: src[s], background: `var(--h-${s})` }} />)}</div>
+          <dl>{banks.map(s => <div key={s}><dt><i style={{ background: `var(--h-${s})` }} />{t(SOURCES[s])}</dt><dd>{money(src[s])}</dd></div>)}</dl></div>}
+      </section>
+
+      <nav className="quick" aria-label={t('Быстрые действия')}>
+        {([['upload', 'file', 'Выписка'], ['receipt', 'qr', 'Чек'], ['add', 'cash', 'Наличные'], ['limits', 'target', 'Лимиты']] as const).map(([to, icon, name]) => <a key={to} href={'#' + to}><span><Icon n={icon} s={26} /></span>{t(name)}</a>)}
+      </nav>
+
+      <div className="cols">
+        <div className="aside">
+          {list.length > 0 && <Way main to={'report-' + m} icon="chart" title={t('Полный разбор месяца')} hint={t('Главное, нетипичные траты и где сэкономить')} />}
+          {sort > 0 && clear.dark > 0 && <a className="card clear" href="#review"><span className="row"><span><b>{t('Понятно, на что ушло')}</b></span><strong>{clear.pct}%</strong></span><span className="track"><i style={{ width: clear.pct + '%' }} /></span>
+            <span className="row"><small>{t('Tiyn не узнал: {0}. Ответьте на несколько вопросов.', money(clear.dark))}</small><Icon n="right" s={16} /></span></a>}
+          {odd.length > 0 && <a className="alert" href={'#report-' + m}><span className="round"><Icon n="warn" s={22} /></span><span className="grow"><b>{mask(odd[0].title)}</b><small>{odd.length > 1 ? t('И ещё нетипичных трат: {0}', odd.length - 1) : mask(odd[0].text)}</small></span><Icon n="right" s={16} /></a>}
+          {!lim.total ? cur && <Way solo to="limits" icon="target" title={t('Задать лимит')} hint={t('Tiyn посчитает, сколько можно тратить в день')} />
+            : <a className="card stack" style={{ gap: 8 }} href="#limits"><span className="row"><small>{cur ? (al!.today >= 0 ? t('Можно потратить сегодня') : t('Сегодня перерасход')) : t('Итог месяца')}</small><small>{t('Лимит')} {pct}%</small></span>
+              <b className={'big ' + ((cur ? al!.today >= 0 : pct <= 100) ? 'in' : 'err')}>{cur ? money(Math.abs(al!.today)) : pct <= 100 ? t('В лимите') : t('Лимит превышен')}</b>
+              <span className={pct > 100 ? 'track over' : pct >= 80 ? 'track gold' : 'track'}><i style={{ width: Math.min(100, pct) + '%' }} /></span></a>}
+          <div className="two">
+            <div className="card tile"><small>{t('Доходы')}</small><b className="in">{money(income)}</b></div>
+            <div className="card tile"><small>{income >= d.cur ? t('Осталось') : t('Больше дохода на')}</small><b>{money(Math.abs(income - d.cur))}</b></div>
+          </div>
+        </div>
         <div>
-          <div className="split" aria-hidden="true">{card > 0 && <i style={{ flexGrow: card }} />}{src.cash > 0 && <i className="y" style={{ flexGrow: src.cash }} />}</div>
-          <dl><div><dt>Kaspi</dt><dd>{money(src.kaspi)}</dd></div><div><dt>Halyk</dt><dd>{money(src.halyk)}</dd></div><div className="y"><dt>{t('Наличные')}</dt><dd>{money(src.cash)}</dd></div></dl>
+          {top.length > 0 && <section className="card">
+            <div className="row"><h2>{t('На что ушли деньги')}</h2><button className="link" onClick={() => go('stats')}>{t('Все')}</button></div>
+            {top.map(([c, v]) => <Rank key={c} id={c} title={t(cat(c).name)} sum={money(v)} part={v / top[0][1]} hint={`${Math.max(1, Math.round((v / d.cur) * 100))}%`} onClick={() => openOps({ cat: c, month: m })} />)}
+            {cats.length > 5 && <small style={{ paddingTop: 6 }}>{t('И ещё {0} {1} на {2}', cats.length - 5, plural(cats.length - 5, 'категория', 'категории', 'категорий'), money(cats.slice(5).reduce((s, x) => s + x[1], 0)))}</small>}
+          </section>}
+          <section className="card">
+            <div className="row"><h2>{cur ? t('Последние операции') : t('Операции в конце месяца')}</h2><a className="link" href="#ops">{t('Все')}</a></div>
+            {latest.map(o => <OpRow key={o.id} op={o} meta={dayShort(o.date, now)} />)}
+            {!latest.length && <p className="muted">{t('В этом месяце операций ещё нет.')}</p>}
+          </section>
         </div>
-        <a className="today" href="#limits">
-          {!lim.total ? <><span className="grow"><small>{t('Лимит на месяц')}</small><b>{t('Задать лимит')}</b></span><Icon n="right" s={18} /></> : <>
-            <span className="grow"><small>{cur ? (al!.today >= 0 ? t('Можно сегодня') : t('Сегодня перерасход')) : t('Итог месяца')}</small>
-              <b className={cur ? (al!.today >= 0 ? 'ok' : 'warn') : pct <= 100 ? 'ok' : 'warn'}>{cur ? money(Math.abs(al!.today)) : pct <= 100 ? t('В лимите') : t('Лимит превышен')}</b></span>
-            <span className={pct >= 80 ? 'meter warn' : 'meter ok'}><small>{t('Лимит')} {pct}%</small><span><i style={{ width: Math.min(100, pct) + '%' }} /></span></span></>}
-        </a>
-      </section>
-
-      {list.length > 0 && <a className="way main" href={'#report-' + m}><span className="round"><Icon n="chart" s={22} /></span><span className="grow"><b>{t('Полный разбор месяца')}</b><small>{t('На что именно ушли деньги: категории, места, люди, дни')}</small></span><Icon n="right" s={18} /></a>}
-      {check > 0 && <a className="alert" href="#review"><Coin size={36}>{check > 99 ? '99' : check}</Coin><span className="grow"><b>{t('Уточните категории')}</b><small>{t('Эти места Tiyn не узнал. Ответ запомнится.')}</small></span><Icon n="right" s={18} /></a>}
-      {over.length > 0 && <a className="alert" href="#limits"><Coin size={36}>!</Coin><span className="grow"><b>{t('Лимит превышен: {0}', over.map(x => t(cat(x.c).name).toLowerCase()).join(', '))}</b><small>{t('Посмотреть лимиты по категориям')}</small></span><Icon n="right" s={18} /></a>}
-
-      <div className="tools"><a href="#upload">{t('Выписки')}</a><a href="#plans">{t('Регулярные платежи')}</a><a href="#toi">{t('Той и қарыз')}</a><a href="#people">{t('Переводы людям')}</a></div>
-
-      <div className="two">
-        <div className="card tile"><small>{t('Доходы за месяц')}</small><b className="in">{money(income)}</b></div>
-        <div className="card tile"><small>{income >= d.cur ? t('Осталось') : t('Потрачено сверх дохода')}</small><b>{money(Math.abs(income - d.cur))}</b></div>
       </div>
-
-      <section className="card">
-        <div className="row"><h2>{cur ? t('Последние операции') : t('Операции в конце месяца')}</h2><a className="link" href="#ops">{t('Все')}</a></div>
-        {latest.map(o => <OpRow key={o.id} op={o} meta={dayShort(o.date, now)} />)}
-        {!latest.length && <p className="muted">{t('В этом месяце операций ещё нет.')}</p>}
-      </section>
     </div>
   );
 }

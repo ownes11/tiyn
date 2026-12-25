@@ -1,7 +1,7 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { newId, useData, useDraft, useStore } from '../store';
-import { go, Head, OpRow, Seg, useMoney } from '../ui';
+import { Blank, go, Head, Icon, OpRow, Seg, useMoney, Way } from '../ui';
 import { balances, type Balance } from '../../lib/debts';
 import { counted, sum } from '../../lib/stats';
 import { dayMonth, dayShort, daysBetween } from '../../lib/dates';
@@ -46,33 +46,33 @@ export function Toi({ tab }: { tab: 'toi' | 'debt' }) {
       <div className="two"><span><label htmlFor="t-sum">{t('Сумма')}, ₸</label><input id="t-sum" className="field" inputMode="numeric" value={f.amount ? num(f.amount) : ''} onChange={e => set({ ...f, amount: Number(e.target.value.replace(/\D/g, '').slice(0, 9)) })} /></span>
         <span><label htmlFor="t-date">{t('Дата')}</label><input id="t-date" className="field" type="date" min={f.form === 'party' ? now : undefined} max={f.form === 'party' ? undefined : now} value={f.date || now} onChange={e => e.target.value && set({ ...f, date: e.target.value })} /></span></div>
       {f.form === 'party' && usual > 0 && <small>{t('Обычно вы дарите около {0}', money(usual))}</small>}
-      <div className="two"><button className="btn ghost" onClick={clear}>{t('Отмена')}</button><button className="btn" disabled={!ready} onClick={save}>{t('Записать')}</button></div>
+      <div className="two"><button className="btn plain" onClick={clear}>{t('Отмена')}</button><button className="btn" disabled={!ready} onClick={save}>{t('Записать')}</button></div>
     </section>
   );
 
   return (
     <div className="page">
-      <Head title={t('Той и қарыз')} to="home" />
+      <Head title={t('Той и қарыз')} to="more" />
       <Seg label={t('Раздел')} value={tab} onPick={v => go(v === 'toi' ? 'toi' : 'toi-debt')} items={[['toi', t('Той и подарки')], ['debt', t('Қарыз')]]} />
-      <a className="info aslink2" href="#people"><span>{t('Переводы попадают сюда сами, если отметить человека как «Подарок» или «Қарыз» в разделе «Переводы людям». Вручную нужны только наличные.')}</span></a>
+      <Way solo to="people" icon="users" title={t('Отметить переводы людям')} hint={t('«Подарок» и «Қарыз» попадут сюда сами, вручную нужны только наличные')} />
       {tab === 'toi' ? <>
         <div className="two"><div className="card tile"><small>{t('Подарено в {0}', year)}</small><b>{money(sum(given))}</b><small>{given.length} {plural(given.length, 'подарок', 'подарка', 'подарков')}</small></div><div className="card tile"><small>{t('Получено в {0}', year)}</small><b className="in">{money(sum(ours, 'in'))}</b></div></div>
-        {parties.map(p => { const d = daysBetween(now, p.date); return <section className="hero" key={p.id}><div><small>{d === 0 ? t('сегодня') : d === 1 ? t('завтра') : t('через {0} {1}', d, plural(d, 'день', 'дня', 'дней'))} · {dayMonth(p.date)}</small><b className="ptitle">{p.title}</b>{p.amount > 0 && <p>{t('Приготовить {0}', money(p.amount))}</p>}</div>
-          <button className="pill" onClick={() => { const before = profile.parties; setProfile({ parties: before.filter(x => x.id !== p.id) }); say(t('Событие убрано'), () => setProfile({ parties: before })); }}>{t('Убрать')}</button></section>; })}
-        {form || <div className="two"><button className="btn ghost" onClick={() => set({ ...EMPTY, form: 'party' })}>{t('Скоро той')}</button><button className="btn" onClick={() => set({ ...EMPTY, form: 'gift' })}>{t('Записать подарок')}</button></div>}
-        {gifts.length > 0 ? <section className="card">{gifts.map(o => <OpRow key={o.id} op={o} meta={dayShort(o.date, now)} />)}</section> : <div className="card center"><b>{t('Подарков пока нет')}</b><p className="muted">{t('Здесь будет видно, кому и сколько вы дарили и что дарили вам.')}</p></div>}
+        {parties.map(p => { const d = daysBetween(now, p.date); return <section className="hero" key={p.id}><div><small>{d === 0 ? t('сегодня') : d === 1 ? t('завтра') : t('через {0} {1}', d, plural(d, 'день', 'дня', 'дней'))}, {dayMonth(p.date)}</small><b className="big">{p.title}</b>{p.amount > 0 && <p>{t('Приготовить {0}', money(p.amount))}</p>}</div>
+          <button className="btn soft" onClick={() => { const before = profile.parties; setProfile({ parties: before.filter(x => x.id !== p.id) }); say(t('Событие убрано'), () => setProfile({ parties: before })); }}>{t('Убрать')}</button></section>; })}
+        {form || <div className="two"><button className="btn ghost" onClick={() => set({ ...EMPTY, form: 'party' })}><Icon n="cal" s={20} />{t('Скоро той')}</button><button className="btn" onClick={() => set({ ...EMPTY, form: 'gift' })}><Icon n="gift" s={20} />{t('Подарок')}</button></div>}
+        {gifts.length > 0 ? <section className="card">{gifts.map(o => <OpRow key={o.id} op={o} meta={dayShort(o.date, now)} />)}</section> : <Blank icon="gift" title={t('Подарков пока нет')} text={t('Здесь будет видно, кому и сколько вы дарили и что дарили вам.')} />}
       </> : <>
         <div className="two"><div className="card tile"><small>{t('Должны вам')}</small><b className="in">{money(live.reduce((s, b) => s + Math.max(0, b.sum), 0))}</b></div><div className="card tile"><small>{t('Должны вы')}</small><b>{money(live.reduce((s, b) => s + Math.max(0, -b.sum), 0))}</b></div></div>
-        {form || <button className="btn" onClick={() => set({ ...EMPTY, form: 'debt' })}>{t('Записать долг')}</button>}
+        {form || <button className="btn" onClick={() => set({ ...EMPTY, form: 'debt' })}><Icon n="plus" s={18} />{t('Записать долг')}</button>}
         {live.map(b => (
           <section className="card stack" key={b.key}>
-            <button className="plainbtn row" onClick={() => setOpen(open === b.key ? null : b.key)} aria-expanded={open === b.key}><span className="grow"><b>{b.name}</b><small>{b.sum > 0 ? t('должен вам') : t('вы должны')} · {t('с {0}', dayMonth(b.since))}</small></span><b className={b.sum > 0 ? 'sum in' : 'sum'}>{money(Math.abs(b.sum))}</b></button>
+            <button className="plainbtn row" onClick={() => setOpen(open === b.key ? null : b.key)} aria-expanded={open === b.key}><span className="grow"><b>{b.name}</b><small>{b.sum > 0 ? t('должен вам') : t('вы должны')}, {t('с {0}', dayMonth(b.since))}</small></span><b className={b.sum > 0 ? 'sum in' : 'sum'}>{money(Math.abs(b.sum))}</b></button>
             <div className="two">{b.sum > 0 && <button className="btn ghost" onClick={() => remind(b)}>{t('Напомнить')}</button>}<button className="btn ghost" onClick={() => close(b)}>{b.sum > 0 ? t('Вернули наличными') : t('Вернул(а) наличными')}</button></div>
             {open === b.key && <div>{[...b.ops].reverse().map(o => <OpRow key={o.id} op={o} meta={dayShort(o.date, now)} />)}</div>}
           </section>
         ))}
-        {!live.length && <div className="card center"><b>{t('Никто никому не должен')}</b><p className="muted">{t('Долги не считаются тратами: деньги вернутся.')}</p></div>}
-        {done.length > 0 && <details className="card fold"><summary><b>{t('Закрытые долги')}</b></summary>{done.map(b => <div className="place" key={b.key}><span className="grow">{b.name}<small>{b.ops.length} {plural(b.ops.length, 'операция', 'операции', 'операций')}</small></span><b>{money(b.ops.filter(o => o.kind === b.ops[0].kind).reduce((s, o) => s + o.amount, 0))}</b></div>)}</details>}
+        {!live.length && <Blank icon="hand" title={t('Никто никому не должен')} text={t('Долги не считаются тратами: деньги вернутся.')} />}
+        {done.length > 0 && <details className="card fold"><summary><b>{t('Закрытые долги')}</b><Icon n="down" s={16} /></summary>{done.map(b => <div className="place" key={b.key}><span className="grow">{b.name}<small>{b.ops.length} {plural(b.ops.length, 'операция', 'операции', 'операций')}</small></span><b>{money(b.ops.filter(o => o.kind === b.ops[0].kind).reduce((s, o) => s + o.amount, 0))}</b></div>)}</details>}
       </>}
     </div>
   );

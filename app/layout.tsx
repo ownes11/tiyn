@@ -1,20 +1,25 @@
 import type { Metadata, Viewport } from 'next';
-import { Golos_Text, Unbounded } from 'next/font/google';
+import { Onest } from 'next/font/google';
 import type { ReactNode } from 'react';
+import { THEME_SCRIPT } from '../lib/theme';
 import './globals.css';
 
-const golos = Golos_Text({ subsets: ['cyrillic', 'cyrillic-ext', 'latin'], variable: '--golos', display: 'swap' });
-const unbounded = Unbounded({ subsets: ['cyrillic', 'cyrillic-ext', 'latin'], variable: '--unbounded', display: 'swap' });
+const onest = Onest({ subsets: ['cyrillic', 'cyrillic-ext', 'latin', 'latin-ext'], variable: '--onest', display: 'swap' });
 
 export const metadata: Metadata = {
   title: 'Tiyn',
   description: 'Учёт личных финансов: карты, наличные и чеки в одном месте.',
   manifest: '/manifest.webmanifest',
   icons: { icon: '/icon-192.png', apple: '/icon-180.png' },
-  appleWebApp: { capable: true, title: 'Tiyn', statusBarStyle: 'default' },
+  appleWebApp: { capable: true, title: 'Tiyn', statusBarStyle: 'black-translucent' },
 };
-export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#EEF3F6' };
+export const viewport: Viewport = { width: 'device-width', initialScale: 1, viewportFit: 'cover', themeColor: '#07392D' };
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return <html lang="ru" className={`${golos.variable} ${unbounded.variable}`}><body>{children}</body></html>;
+  return (
+    <html lang="ru" className={onest.variable} suppressHydrationWarning>
+      <head><script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} /></head>
+      <body>{children}</body>
+    </html>
+  );
 }

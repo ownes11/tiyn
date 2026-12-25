@@ -68,6 +68,8 @@ export function Upload() {
     deleteOps(m.remove);
     putOps([...m.add, ...m.update]);
     setProfile({ statements: [...profile.statements.filter(s => !m.infos.some(i => i.id === s.id)), ...m.infos], rates: allRates, ...(ops.some(o => o.demo) && sameLimits(profile.limits) ? { limits: { total: 0, cats: {} } } : {}) });
+    // Просим браузер не вычищать данные, когда на телефоне кончается место
+    navigator.storage?.persist?.().catch(() => {});
     setRows([]);
     const n = m.add.length;
     say(n ? t('Добавили {0} {1}', n, plural(n, 'операцию', 'операции', 'операций')) : t('Все операции уже были загружены'), n ? () => { deleteOps(m.add.map(o => o.id)); putOps(old); setProfile(before); say(t('Отменили')); go('upload'); } : undefined, t('Отменить'));
@@ -92,24 +94,23 @@ export function Upload() {
 
   return (
     <>
-      <div className={m || busy ? 'page withbar' : 'page'}>
+      <div className="page">
         <Head title={t('Выписки')} to="add" />
         <label className={over ? 'dropzone over' : 'dropzone'} onDragOver={e => { e.preventDefault(); setOver(true); }} onDragLeave={() => setOver(false)} onDrop={e => { e.preventDefault(); setOver(false); take([...e.dataTransfer.files]); }}>
-          <span className="round b"><Icon n="upload" /></span>
+          <span className="round"><Icon n="upload" s={30} /></span>
           <b>{rows.length ? t('Добавить ещё файл') : t('Выберите PDF-файлы')}</b>
           <small>{t('Можно сразу два: Kaspi и Halyk. Банк Tiyn определит сам.')}</small>
           <input id="pdf" type="file" multiple accept="application/pdf,.pdf" onChange={e => { const f = [...(e.target.files ?? [])]; e.target.value = ''; if (f.length) take(f); }} />
         </label>
 
         {rows.map(r => (
-          <section className="card stack filecard" key={r.id}>
-            <div className="row"><span className={r.state === 'err' ? 'pdf bad' : 'pdf'}>PDF</span>
-              <span className="grow"><b className="fname">{r.name}</b><small>{r.state === 'work' ? t('Читаем файл…') : r.st ? `${BANK[r.st.bank]} *${r.st.account} · ${span(r.st.from, r.st.to)}` : t('Не прочитали')}</small></span>
+          <section className="card stack" key={r.id}>
+            <div className="row"><span className="pdf">PDF</span>
+              <span className="grow"><b className="fname">{r.name}</b><small>{r.state === 'work' ? t('Читаем файл…') : r.st ? `${BANK[r.st.bank]} *${r.st.account}, ${span(r.st.from, r.st.to)}, ${r.st.rows.length} ${plural(r.st.rows.length, 'операция', 'операции', 'операций')}` : t('Не прочитали')}</small></span>
               <button className="ico" onClick={() => setRows(x => x.filter(y => y.id !== r.id))} aria-label={t('Убрать файл')}><Icon n="x" s={18} /></button></div>
             {r.state === 'work' && <div className="load"><i /></div>}
             {r.st && <>
-              <div className="three"><div><b>{r.st.rows.length}</b><small>{plural(r.st.rows.length, 'операция', 'операции', 'операций')}</small></div>
-                <div><b>{money(r.st.rows.reduce((s, x) => s - (x.cur === 'KZT' && x.amount < 0 ? x.amount : 0), 0))}</b><small>{t('ушло')}</small></div>
+              <div className="pair"><div><b>{money(r.st.rows.reduce((s, x) => s - (x.cur === 'KZT' && x.amount < 0 ? x.amount : 0), 0))}</b><small>{t('ушло')}</small></div>
                 <div><b>{money(r.st.rows.reduce((s, x) => s + (x.cur === 'KZT' && x.amount > 0 ? x.amount : 0), 0))}</b><small>{t('пришло')}</small></div></div>
               <p className={r.st.check === 'diff' || r.st.unread ? 'verdict bad' : r.st.check === 'ok' ? 'verdict ok' : 'verdict'}><Icon n={r.st.check === 'ok' && !r.st.unread ? 'check' : 'warn'} s={18} />
                 <span>{r.st.unread ? t('Не удалось прочитать строк: {0}. Проверьте итог по банку.', r.st.unread) : r.st.check === 'ok' ? t('Прочитано всё: сумма операций сошлась с остатками банка') : r.st.check === 'diff' ? t('С остатками банка не сходится {0}. Часть операций могла не прочитаться.', tenge(Math.abs(r.st.diff))) : t('В файле нет остатков, поэтому сверить сумму не с чем')}</span></p>
@@ -138,17 +139,17 @@ export function Upload() {
             {(['kaspi', 'halyk'] as const).flatMap(b => [<b key={b}>{BANK[b]}</b>, ...months.map(x => { const c = coverage(profile.statements, b, x, now), all = Number((x === monthOf(now) ? now : x + '-31').slice(8)); return <i key={b + x} className={b} role="img" aria-label={`${BANK[b]}, ${monthShort(x)}: ${c.from ? span(c.from, c.to!) : t('нет выписки')}`}><i style={{ width: Math.min(100, (c.days / all) * 100) + '%' }} /></i>; })])}</div>
           {missing && <p className="note">{t('За {0} загружен только один банк, поэтому месяц посчитан не полностью.', monthShort(missing).toLowerCase())}</p>}
           {[...profile.statements].sort((a, b) => b.to.localeCompare(a.to)).map(s => (
-            <div key={s.id} className="stmt"><div className="row"><span className="grow"><b>{BANK[s.bank]} *{s.account}</b><small>{span(s.from, s.to)} · {s.count} {plural(s.count, 'операция', 'операции', 'операций')}{s.check === 'ok' ? ' · ' + t('сошлась с банком') : ''}</small></span>
+            <div key={s.id} className="stmt"><div className="row"><span className="grow"><b>{BANK[s.bank]} *{s.account}</b><small>{span(s.from, s.to)}, {s.count} {plural(s.count, 'операция', 'операции', 'операций')}{s.check === 'ok' ? ', ' + t('сошлась с банком') : ''}</small></span>
               <button className="chip" onClick={() => setDrop(drop === s.id ? null : s.id)}>{drop === s.id ? t('Отмена') : t('Удалить')}</button></div>
               {drop === s.id && <button className="btn red" onClick={() => remove(s.id)}>{t('Удалить выписку и её операции')}</button>}</div>
           ))}
           {!profile.statements.length && <p className="muted">{t('Пока ничего. Загрузите выписки двух банков за один месяц, тогда разбор будет полным.')}</p>}
         </section>}
 
-        <details className="card fold"><summary><b>{t('Где взять выписку')}</b></summary>
+        <details className="card fold" open={!profile.statements.length && !rows.length}><summary><b>{t('Где взять выписку')}</b><Icon n="down" s={16} /></summary>
           <h3>Kaspi</h3><ol><li>{t('Откройте «Мой Банк» и выберите Kaspi Gold')}</li><li>{t('Нажмите «Выписка» и выберите даты, лучше целый месяц')}</li><li>{t('Скачайте выписку в PDF и выберите файл здесь')}</li></ol>
           <h3>Halyk</h3><ol><li>{t('Откройте карту и выберите период выписки')}</li><li>{t('Нажмите значок PDF и сохраните файл')}</li></ol></details>
-        <p className="info"><Icon n="lock" s={18} /><span>{t('Файл читается на вашем устройстве и никуда не отправляется. ИИН и номер счёта Tiyn не сохраняет, только последние 4 цифры карты.')}</span></p>
+        <p className="info"><Icon n="shield" s={20} /><span>{t('Файл читается на вашем устройстве и никуда не отправляется. ИИН и номер счёта Tiyn не сохраняет, только последние 4 цифры карты.')}</span></p>
       </div>
       {(m || busy) && <div className="bar"><button className="btn" disabled={busy || !m || !ready} onClick={save}>{busy ? t('Читаем файл…') : !ready ? t('Впишите курс') : m!.add.length ? t('Добавить {0} {1}', m!.add.length, plural(m!.add.length, 'операцию', 'операции', 'операций')) : t('Открыть разбор')}</button></div>}
     </>

@@ -6,7 +6,7 @@ import { IN, OUT, SOURCES } from '../lib/categories.ts';
 import { QUESTIONS } from '../lib/answers.ts';
 import { ALERT_KINDS } from '../lib/alerts.ts';
 
-const files = [...['components', 'components/screens'].flatMap(d => readdirSync(d).filter(f => f.endsWith('.tsx')).map(f => `${d}/${f}`)), 'lib/alerts.ts', 'lib/answers.ts', 'lib/report.ts', 'lib/export.ts'];
+const files = [...['components', 'components/screens'].flatMap(d => readdirSync(d).filter(f => f.endsWith('.tsx')).map(f => `${d}/${f}`)), 'lib/alerts.ts', 'lib/answers.ts', 'lib/report.ts', 'lib/insights.ts', 'lib/export.ts'];
 const RU = /[А-Яа-яЁё]/;
 /** Обычные строки кода с русским текстом. Не переводятся только имена языков и служебные куски. */
 const SKIP = new Set(['РУС', 'ҚАЗ', 'Перевод: ', 'Сәлем,']);

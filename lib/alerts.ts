@@ -53,5 +53,8 @@ export function alerts(ops: Op[], profile: Profile, now: string): Alert[] {
     const last = profile.statements.filter(s => s.bank === bank).reduce((a, s) => (s.to > a ? s.to : a), '');
     if (last && last < addDays(now, -14)) r.push({ id: `data:${bank}:${last}`, kind: 'data', icon: 'file', tone: 'b', to: 'upload', title: t('Пора загрузить выписку {0}', bank === 'kaspi' ? 'Kaspi' : 'Halyk'), text: t('Последняя операция в загруженных: до {0}', dayMonth(last)) });
   }
+  // Данные живут только в браузере, поэтому раз в месяц напоминаем про копию
+  if (profile.statements.length && (!profile.backupAt || daysBetween(profile.backupAt, now) >= 30)) r.push({ id: `backup:${profile.backupAt || 'none'}`, kind: 'data', icon: 'download', tone: 'b', to: 'profile', title: t('Сохраните резервную копию'),
+    text: profile.backupAt ? t('Последняя была {0}', dayMonth(profile.backupAt)) : t('Операции хранятся только в этом браузере') });
   return r.filter(a => !profile.off.includes(a.kind));
 }

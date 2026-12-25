@@ -1,10 +1,10 @@
 'use client';
 import { useMemo, useState } from 'react';
 import { newId, useData, useDraft, useStore } from '../store';
-import { Head, Icon, useMoney } from '../ui';
+import { Blank, Head, Icon, useMoney } from '../ui';
 import { regular, usualIncome, type Regular } from '../../lib/plans';
 import { addMonths, dayMonth, daysBetween, monthName, monthOf, monthShort } from '../../lib/dates';
-import { cat, guess, OUT, SOURCES } from '../../lib/categories';
+import { guess, OUT, SOURCES } from '../../lib/categories';
 import { num, plural } from '../../lib/format';
 import { show } from '../../lib/report';
 import { t } from '../../lib/i18n';
@@ -40,25 +40,25 @@ export function Plans() {
 
   return (
     <div className="page">
-      <Head title={t('Регулярные платежи')} to="home" />
+      <Head title={t('Регулярные платежи')} to="more" />
       {list.length > 0 && <section className="hero"><div><small>{t('Обязательные платежи в месяц')}</small><strong>{money(sum)}</strong></div>
-        {income > 0 && <><dl className="twocol"><div><dt>{t('Обычный доход')}</dt><dd>{money(income)}</dd></div><div><dt>{t('Останется на жизнь')}</dt><dd>{money(income - sum)}</dd></div></dl>
-          <div className={sum > income ? 'track red' : 'track'}><i style={{ width: Math.min(100, (sum / income) * 100) + '%' }} /></div><p>{t('Это {0}% дохода', Math.round((sum / income) * 100))}</p></>}</section>}
-      {forget && <p className="note big">{t('{0}: списывается уже {1} {2}, всего {3}. Подписка ещё нужна?', show(forget.title), forget.months, plural(forget.months, 'месяц', 'месяца', 'месяцев'), money(forget.total))}</p>}
+        {income > 0 && <><dl><div><dt>{t('Обычный доход')}</dt><dd>{money(income)}</dd></div><div><dt>{t('Останется на жизнь')}</dt><dd>{money(income - sum)}</dd></div></dl>
+          <div className={sum > income ? 'track red' : 'track'}><i style={{ width: Math.min(100, (sum / income) * 100) + '%' }} /></div><span className="hint">{t('Это {0}% дохода', Math.round((sum / income) * 100))}</span></>}</section>}
+      {forget && <p className="verdict bad"><Icon n="repeat" s={20} /><span>{t('{0}: списывается уже {1} {2}, всего {3}. Подписка ещё нужна?', show(forget.title), forget.months, plural(forget.months, 'месяц', 'месяца', 'месяцев'), money(forget.total))}</span></p>}
       {list.length > 0 ? <section className="card">
         {list.map(p => (
           <div className="plan" key={p.id}>
             <button className="plainbtn row" onClick={() => setOpen(open === p.id ? null : p.id)} aria-expanded={open === p.id}>
               <span className="when"><b>{Number(p.next.slice(8))}</b><small>{monthShort(p.next).toLowerCase()}</small></span>
-              <span className="grow"><b>{show(p.title)}</b><small>{soon(p)} · {t(cat(p.cat).name)}{p.source ? ' · ' + t(SOURCES[p.source as Source]) : ''}</small>
+              <span className="grow"><b>{show(p.title)}</b><small>{soon(p)}{p.source ? ', ' + t(SOURCES[p.source as Source]) : ''}</small>
                 {p.was && <small className={p.amount > p.was ? 'err' : 'in'}>{t('Было {0}, стало {1}', money(p.was), money(p.amount))}</small>}
                 {p.count && <><small>{t('Оплачено {0} из {1}', p.paid!, p.count)}</small><span className="track"><i style={{ width: (p.paid! / p.count) * 100 + '%' }} /></span></>}</span>
               <b className="sum">−{money(p.amount)}</b></button>
             {open === p.id && <div className="stack inner">{!p.manual && <small>{t('Нашли в операциях: {0} {1}, всего {2}', p.months, plural(p.months, 'месяц', 'месяца', 'месяцев'), money(p.total))}</small>}<button className="btn ghost" onClick={() => hide(p)}>{p.manual ? t('Удалить платёж') : t('Это не регулярный платёж')}</button></div>}
           </div>
         ))}</section>
-        : <div className="card center"><b>{t('Регулярных платежей пока нет')}</b><p className="muted">{t('Tiyn найдёт их сам, когда увидит одинаковые списания два-три месяца подряд. Аренду или рассрочку можно добавить вручную.')}</p></div>}
-      {!f.open ? <button className="btn" onClick={() => set({ ...f, open: true })}>{t('Добавить платёж')}</button> : <section className="card stack">
+        : <Blank icon="repeat" title={t('Регулярных платежей пока нет')} text={t('Tiyn найдёт их сам, когда увидит одинаковые списания два-три месяца подряд. Аренду или рассрочку можно добавить вручную.')} />}
+      {!f.open ? <button className="btn" onClick={() => set({ ...f, open: true })}><Icon n="plus" s={18} />{t('Добавить платёж')}</button> : <section className="card stack">
         <h2>{t('Новый платёж')}</h2>
         <label htmlFor="p-title">{t('За что')}</label><input id="p-title" className="field" maxLength={60} placeholder={t('Например, аренда квартиры')} value={f.title} onChange={e => set({ ...f, title: e.target.value })} />
         <div className="two"><span><label htmlFor="p-sum">{t('Сумма')}, ₸</label><input id="p-sum" className="field" inputMode="numeric" value={f.amount ? num(f.amount) : ''} onChange={e => set({ ...f, amount: digits(e.target.value, 9) })} /></span>
@@ -66,9 +66,9 @@ export function Plans() {
         <label htmlFor="p-cat">{t('Категория')}</label><select id="p-cat" className="field pick" value={f.cat || (guess(f.title, profile.rules).kind === 'out' ? guess(f.title, profile.rules).cat : 'other')} onChange={e => set({ ...f, cat: e.target.value })}>{OUT.map(c => <option key={c.id} value={c.id}>{t(c.name)}</option>)}</select>
         <label htmlFor="p-count">{t('Сколько всего платежей, если это рассрочка')}</label><input id="p-count" className="field" inputMode="numeric" placeholder={t('Необязательно')} value={f.count || ''} onChange={e => set({ ...f, count: digits(e.target.value, 3) })} />
         {f.count > 1 && <><label htmlFor="p-start">{t('Месяц первого платежа')}</label><select id="p-start" className="field pick" value={f.start || monthOf(now)} onChange={e => set({ ...f, start: e.target.value })}>{Array.from({ length: 37 }, (_, i) => addMonths(next, -i)).map(m => <option key={m} value={m}>{monthName(m)} {m.slice(0, 4)}</option>)}</select></>}
-        <div className="two"><button className="btn ghost" onClick={clear}>{t('Отмена')}</button><button className="btn" disabled={!f.title.trim() || !f.amount || !f.day} onClick={add}>{t('Добавить')}</button></div></section>}
+        <div className="two"><button className="btn plain" onClick={clear}>{t('Отмена')}</button><button className="btn" disabled={!f.title.trim() || !f.amount || !f.day} onClick={add}>{t('Добавить')}</button></div></section>}
       {profile.notPlans.length > 0 && <button className="textbtn" onClick={() => setProfile({ notPlans: [] })}>{t('Вернуть скрытые: {0}', profile.notPlans.length)}</button>}
-      <p className="info"><Icon n="bell" s={18} /><span>{t('За три дня до списания напоминание появится в уведомлениях внутри Tiyn. Сами платежи Tiyn не проводит.')}</span></p>
+      <p className="info"><Icon n="bell" s={20} /><span>{t('За три дня до списания напоминание появится в уведомлениях внутри Tiyn. Сами платежи Tiyn не проводит.')}</span></p>
     </div>
   );
 }
