@@ -41,7 +41,7 @@ export function Plans() {
   return (
     <div className="page">
       <Head title={t('Регулярные платежи')} to="more" />
-      {list.length > 0 && <section className="hero"><div><small>{t('Обязательные платежи в месяц')}</small><strong>{money(sum)}</strong></div>
+      {list.length > 0 && <section className="hero vt-hero"><div><small>{t('Обязательные платежи в месяц')}</small><strong>{money(sum)}</strong></div>
         {income > 0 && <><dl><div><dt>{t('Обычный доход')}</dt><dd>{money(income)}</dd></div><div><dt>{t('Останется на жизнь')}</dt><dd>{money(income - sum)}</dd></div></dl>
           <div className={sum > income ? 'track red' : 'track'}><i style={{ width: Math.min(100, (sum / income) * 100) + '%' }} /></div><span className="hint">{t('Это {0}% дохода', Math.round((sum / income) * 100))}</span></>}</section>}
       {forget && <p className="verdict bad"><Icon n="repeat" s={20} /><span>{t('{0}: списывается уже {1} {2}, всего {3}. Подписка ещё нужна?', show(forget.title), forget.months, plural(forget.months, 'месяц', 'месяца', 'месяцев'), money(forget.total))}</span></p>}

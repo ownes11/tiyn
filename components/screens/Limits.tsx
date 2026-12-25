@@ -57,7 +57,7 @@ export function LimitsScreen() {
   return (
     <div className="page">
       <Head title={title} to="more" right={<button className="chip" aria-label={t('Изменить')} onClick={() => setEdit(lim)}><Icon n="pencil" s={20} /><span>{t('Изменить')}</span></button>} />
-      {al && <section className="hero"><div className="row"><small>{al.today >= 0 ? t('Можно потратить сегодня') : t('Сегодня перерасход')}</small><small>{al.daysLeft === 1 ? t('последний день') : t('ещё {0} {1}', al.daysLeft, plural(al.daysLeft, 'день', 'дня', 'дней'))}</small></div>
+      {al && <section className="hero vt-hero"><div className="row"><small>{al.today >= 0 ? t('Можно потратить сегодня') : t('Сегодня перерасход')}</small><small>{al.daysLeft === 1 ? t('последний день') : t('ещё {0} {1}', al.daysLeft, plural(al.daysLeft, 'день', 'дня', 'дней'))}</small></div>
         <strong>{money(Math.abs(al.today))}</strong>
         <div className={al.left < 0 ? 'track red' : 'track'}><i style={{ width: Math.min(100, pct) + '%' }} /></div>
         <div className="row"><span className="hint">{t('Потрачено {0} из {1}', money(spent), money(lim.total))}</span></div>

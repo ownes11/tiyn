@@ -1,7 +1,8 @@
 'use client';
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import { StoreProvider, useStore } from './store';
-import { moved, Nav, Side } from './ui';
+import { TABS, useRoute } from './route';
+import { Nav, Side } from './ui';
 import { Lock, Login, Welcome } from './screens/Login';
 import { Home } from './screens/Home';
 import { Ops } from './screens/Ops';
@@ -23,18 +24,6 @@ import { Toi } from './screens/Toi';
 import { Cash } from './screens/Cash';
 import { Alerts } from './screens/Alerts';
 
-function useRoute() {
-  const [r, set] = useState('home');
-  useEffect(() => {
-    const f = (e?: Event) => { if (e) moved(); set(location.hash.slice(1) || 'home'); window.scrollTo(0, 0); };
-    f();
-    window.addEventListener('hashchange', f);
-    return () => window.removeEventListener('hashchange', f);
-  }, []);
-  return r;
-}
-
-const TABS = ['home', 'ops', 'add', 'stats', 'ai'];
 function screenOf(route: string) {
   if (route === 'manual') return <Edit />;
   if (route.startsWith('edit-')) return <Edit key={route} id={route.slice(5)} />;

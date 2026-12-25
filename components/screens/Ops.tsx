@@ -17,7 +17,7 @@ export function Ops() {
   const { now } = useStore();
   const { ops } = useData();
   const money = useMoney();
-  const [init] = useState(() => { const x = { ...preset }; if (x.q || x.cat || x.month) Object.assign(kept, { q: x.q, f: { ...NONE, cats: x.cat ? [x.cat] : [], month: x.month }, limit: 60 }); Object.assign(preset, { q: '', cat: '', month: '' }); return { ...kept }; });
+  const [init] = useState(() => { const x = { ...preset }; if (x.q || x.cat || x.month || x.src) Object.assign(kept, { q: x.q, f: { ...NONE, cats: x.cat ? [x.cat] : [], month: x.month, src: x.src || 'all' }, limit: 60 }); Object.assign(preset, { q: '', cat: '', month: '', src: '' }); return { ...kept }; });
   const [q, setQ0] = useState(init.q), [f, setF0] = useState<F>(init.f), [limit, setLimit0] = useState(init.limit), [open, setOpen] = useState(false);
   const setLimit = (n: number) => { kept.limit = n; setLimit0(n); }, setQ = (s: string) => { kept.q = s; setQ0(s); setLimit(60); }, setF = (p: Partial<F>) => { kept.f = { ...f, ...p }; setF0(kept.f); setLimit(60); };
   const list = useMemo(() => {
@@ -63,7 +63,7 @@ export function Ops() {
       {list.length > limit && <button className="btn ghost" onClick={() => setLimit(limit + 60)}>{t('Показать ещё')}</button>}
       {!list.length && (ops.length
         ? <Blank icon="search" title={t('Ничего не нашлось')} text={t('Попробуйте другое слово или уберите фильтры.')}><button className="btn ghost" onClick={() => { setQ(''); setF(NONE); }}>{t('Сбросить всё')}</button></Blank>
-        : <Blank icon="list" title={t('Операций пока нет')} text={t('Загрузите выписку или запишите первую трату.')}><button className="btn" onClick={() => go('add')}>{t('Добавить')}</button></Blank>)}
+        : <Blank icon="rows" title={t('Операций пока нет')} text={t('Загрузите выписку или запишите первую трату.')}><button className="btn" onClick={() => go('add')}>{t('Добавить')}</button></Blank>)}
       <Sheet open={open} onClose={() => setOpen(false)} title={t('Фильтры')}>
         <div className="stack"><span className="lab">{t('Что показать')}</span><Chips wrap label={t('Что показать')} value={f.kind} onPick={kind => setF({ kind })} items={[['all', t('Все')], ['out', t('Расходы')], ['in', t('Доходы')], ['off', t('Не считаются')]]} /></div>
         <div className="stack"><span className="lab">{t('Источник')}</span><Chips wrap label={t('Источник')} value={f.src} onPick={src => setF({ src })} items={[['all', t('Все')], ['kaspi', 'Kaspi'], ['halyk', 'Halyk'], ['cash', t('Наличные')]]} /></div>

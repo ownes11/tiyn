@@ -76,7 +76,7 @@ export function report(all: Op[], profile: Pick<Profile, 'statements' | 'rules' 
   const top = cats[0];
   if (top) {
     const p = top.places[0];
-    notes.push({ icon: 'chart', tone: 'b', title: t('Больше всего ушло на «{0}»', t(cat(top.id).name)), text: t('{0}, это {1} всех трат.', tenge(top.total), pctOf(top.total, total)) + (p && top.places.length > 1 ? ' ' + t('Главное здесь: {0}, {1}.', show(p.title), tenge(p.total)) : '') });
+    notes.push({ icon: 'bars', tone: 'b', title: t('Больше всего ушло на «{0}»', t(cat(top.id).name)), text: t('{0}, это {1} всех трат.', tenge(top.total), pctOf(top.total, total)) + (p && top.places.length > 1 ? ' ' + t('Главное здесь: {0}, {1}.', show(p.title), tenge(p.total)) : '') });
   }
   if (income && total > income) notes.push({ icon: 'warn', tone: 'r', title: t('Потрачено больше, чем получено'), text: t('Доход {0}, траты {1}. Разница {2}.', tenge(income), tenge(total), tenge(total - income)) });
   else if (income && total) notes.push({ icon: 'check', tone: 'g', title: t('Осталось {0}', tenge(income - total)), text: t('Это {0} дохода за месяц.', pctOf(income - total, income)) });
@@ -94,12 +94,12 @@ export function report(all: Op[], profile: Pick<Profile, 'statements' | 'rules' 
     if (a > b * 1.25) notes.push({ icon: 'cal', tone: 'b', title: t('В выходные вы тратите больше'), text: t('{0} в день против {1} в будни.', tenge(a), tenge(b)) });
     else if (b > a * 1.25) notes.push({ icon: 'cal', tone: 'b', title: t('В будни вы тратите больше'), text: t('{0} в день против {1} в выходные.', tenge(b), tenge(a)) });
   }
-  if (subs.length) notes.push({ icon: 'list', tone: 'b', title: t('Подписки: {0} в месяц', tenge(subs.reduce((s, x) => s + x.total, 0))), text: subs.slice(0, 4).map(x => x.title).join(', ') + '. ' + t('За год это {0}.', tenge(subs.reduce((s, x) => s + x.total, 0) * 12)) });
+  if (subs.length) notes.push({ icon: 'rows', tone: 'b', title: t('Подписки: {0} в месяц', tenge(subs.reduce((s, x) => s + x.total, 0))), text: subs.slice(0, 4).map(x => x.title).join(', ') + '. ' + t('За год это {0}.', tenge(subs.reduce((s, x) => s + x.total, 0) * 12)) });
   if (fees) notes.push({ icon: 'warn', tone: 'y', title: t('Банкам ушло {0}', tenge(fees)), text: t('Столько вы заплатили за комиссии и обслуживание карт.') });
   const max = Math.max(...days), di = days.indexOf(max);
   if (max > 0 && spent.length > 5) {
     const that = spent.filter(o => Number(o.date.slice(8)) === di + 1).sort((a, b) => b.amount - a.amount)[0];
-    notes.push({ icon: 'chart', tone: 'b', title: t('Самый дорогой день: {0}', dayMonth(`${m}-${String(di + 1).padStart(2, '0')}`)), text: t('{0} за день. Самая крупная трата: {1}, {2}.', tenge(max), show(that.title), tenge(that.amount)) });
+    notes.push({ icon: 'bars', tone: 'b', title: t('Самый дорогой день: {0}', dayMonth(`${m}-${String(di + 1).padStart(2, '0')}`)), text: t('{0} за день. Самая крупная трата: {1}, {2}.', tenge(max), show(that.title), tenge(that.amount)) });
   }
   return { month: m, total, income, count: list.length, d, src: bySource(list), cats, places, often, people, from, days, weekdays, small, fees, loans, subs, saved, skipped, cover, notes, tips: tips(all, m), odd: unusual(all, m, now, profile.okay), clear: clarity(all, profile.rules, m) };
 }

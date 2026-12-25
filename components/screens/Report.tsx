@@ -52,7 +52,7 @@ function Summary({ r, m }: P) {
   const month = r.tips.reduce((s, x) => s + x.save, 0);
   return (
     <>
-      <section className="hero">
+      <section className="hero vt-hero">
         <div><small>{t('Потрачено')}</small><strong>{money(r.total)}</strong><p className={'delta ' + (!r.d.pct ? '' : r.d.pct > 0 ? 'bad' : 'good')}>{r.d.pct ? <Icon n={r.d.pct > 0 ? 'up' : 'downTrend'} s={18} /> : null}{versus(r.d)}</p></div>
         <dl><div><dt>{t('Доходы')}</dt><dd>{money(r.income)}</dd></div><div><dt>{r.income >= r.total ? t('Осталось') : t('Больше дохода на')}</dt><dd>{money(Math.abs(r.income - r.total))}</dd></div></dl>
       </section>
@@ -88,7 +88,7 @@ function Cats({ r, m }: P) {
     <section className="card">
       <h2>{t('На что ушли деньги')}</h2><small>{t('Нажмите на категорию, чтобы увидеть все места.')}</small>
       {r.cats.map(c => (
-        <details className="catrow" key={c.id}><summary><CatIcon id={c.id} />
+        <details className="catrow" key={c.id} style={{ '--c': cat(c.id).color } as React.CSSProperties}><summary><CatIcon id={c.id} />
           <span className="grow"><span className="row"><b>{t(cat(c.id).name)}</b><b className="sum">{money(c.total)}</b></span><span className="track" style={{ margin: '6px 0 4px' }}><i style={{ width: Math.max(2, (c.total / r.cats[0].total) * 100) + '%' }} /></span>
             <small>{pct(c.total)}, {c.count} {plural(c.count, 'операция', 'операции', 'операций')}{c.prev !== null && Math.abs(c.prev - c.total) >= 1 && !profile.hideSums ? ', ' + (c.total > c.prev ? t('больше на {0}', money(c.total - c.prev)) : t('меньше на {0}', money(c.prev - c.total))) : ''}</small></span><Icon n="down" s={16} /></summary>
           {c.places.map(p => <button key={p.key} className="place" onClick={() => openOps({ q: personOf(p), month: m })}><span className="grow">{show(p.title)}<small>{times(p.count)}{p.count > 1 ? ', ' + t('в среднем {0}', money(p.total / p.count)) : ''}</small></span><b>{money(p.total)}</b></button>)}

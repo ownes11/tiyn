@@ -8,7 +8,7 @@ export function More() {
   return (
     <div className="page">
       <Head title={t('Профиль')} to="home" me={false} />
-      <a className="way solo" href="#profile"><span className="ava" style={{ width: 48, height: 48, fontSize: 20 }}>{profile.name.charAt(0)}</span><span className="grow"><b>{profile.name}</b><small>+7 {profile.phone.replace(/(\d{3})(\d{3})(\d\d)(\d\d)/, '$1 $2 $3 $4')}</small></span></a>
+      <a className="way solo owner" href="#profile"><span className="ava vt-me" style={{ width: 60, height: 60, fontSize: 25 }}>{profile.name.charAt(0)}</span><span className="grow"><b>{profile.name}</b><small>+7 {profile.phone.replace(/(\d{3})(\d{3})(\d\d)(\d\d)/, '$1 $2 $3 $4')}</small></span></a>
       {SERVICES.map(([id, name, list]) => (
         <section key={id} className="stack" style={{ gap: 8 }}><h2>{t(name)}</h2>
           <div className="group">{list.map(([to, icon, tone, a, b]) => <Way key={to} to={to} icon={icon} tone={tone} title={t(a)} hint={t(b)} badge={num[to]} />)}</div></section>

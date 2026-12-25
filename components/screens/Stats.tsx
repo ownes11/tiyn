@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useData, useStore } from '../store';
-import { Blank, go, Icon, openOps, Rank, Seg, Top, useMoney, Way } from '../ui';
+import { Blank, go, Icon, openOps, Rank, Ring, Roll, Seg, Top, useMoney, Way } from '../ui';
 import { addDays, addMonths, dayMonth, daysBetween, daysIn, monthLabel, monthOf, monthShort, weekday, weekStart } from '../../lib/dates';
 import { between, biggest, byCat, bySource, counted, delta, inMonth, sum, topDay } from '../../lib/stats';
 import { lastMonth } from '../../lib/insights';
@@ -56,23 +56,24 @@ export function Stats() {
       <div className="period"><button className="ico" disabled={from <= first} onClick={() => step(1)} aria-label={t('Предыдущий период')}><Icon n="left" s={18} /></button><b aria-live="polite">{label}</b><button className="ico" disabled={!at} onClick={() => step(-1)} aria-label={t('Следующий период')}><Icon n="right" s={18} /></button></div>
       <div className="cols"><div>
         <section className="card">
-          <div className="row"><span><small>{t('Потрачено')}</small><b className="huge">{money(total)}</b></span><small>{t('тыс. ₸')}</small></div>
+          <div className="row"><span><small>{t('Потрачено')}</small><b className="huge"><Roll to={total} /></b></span><small>{t('тыс. ₸')}</small></div>
           <div className="bars">{bars.map((b, i) => {
             const v = profile.hideSums ? '' : !b.v ? '' : b.v < 9950 ? (b.v / 1000).toFixed(1).replace('.', ',').replace(',0', '') : num(b.v / 1000);
-            const inner = <><small>{v}</small><i style={{ height: b.v ? Math.max(4, (b.v / max) * 96) : 2 }} /><span>{b.n}</span></>;
+            const inner = <><small>{v}</small><i style={{ '--k': i, height: b.v ? Math.max(4, (b.v / max) * 96) : 2 } as React.CSSProperties} /><span>{b.n}</span></>;
             const title = `${b.full}: ${money(b.v)}`, cls = b.on ? 'on' : '';
             return b.pick ? <button key={i} className={cls} onClick={b.pick} aria-label={title} aria-pressed={b.on}>{inner}</button> : <div key={i} className={cls} role="img" aria-label={title}>{inner}</div>;
           })}</div>
         </section>
-        {!total ? <Blank icon="chart" title={t('Расходов за этот период нет')} text={t('Выберите другой период или загрузите выписку.')}><button className="btn" onClick={() => go('upload')}>{t('Загрузить выписки')}</button></Blank>
+        {!total ? <Blank icon="bars" title={t('Расходов за этот период нет')} text={t('Выберите другой период или загрузите выписку.')}><button className="btn" onClick={() => go('upload')}>{t('Загрузить выписки')}</button></Blank>
           : <section className="card"><h2>{t('По категориям')}</h2>
+            <Ring key={from} label={t('По категориям')} total={total} parts={[...cats.slice(0, 5).map(([id, v]) => ({ id: id as string, name: t(cat(id).name), v })), ...(cats.length > 5 ? [{ id: 'rest', name: t('Остальное'), v: cats.slice(5).reduce((s, x) => s + x[1], 0) }] : [])]} />
             {shown.map(([c, v]) => <Rank key={c} id={c} title={t(cat(c).name)} sum={money(v)} part={v / cats[0][1]} hint={pctOf(v)} onClick={() => openOps(p === 'month' ? { cat: c, month: monthOf(from) } : { cat: c })} />)}
             {cats.length > shown.length && <button className="textbtn" onClick={() => setFull(true)}>{t('Показать ещё: {0}', cats.length - shown.length)}</button>}</section>}
       </div><div>
         {total > 0 && p === 'month' && <Way main to={'report-' + monthOf(from)} icon="magic" title={t('Полный разбор месяца')} hint={t('Главное, нетипичные траты и где сэкономить')} />}
         {(total > 0 || income > 0) && <section className="card stack">
           <h2>{t('Доходы и расходы')}</h2>
-          {([[t('Доход'), income, 'var(--brand)'], [t('Расход'), total, 'var(--cash)']] as const).map(([n, v, c]) => <div key={n}><div className="row"><small>{n}</small><b>{money(v)}</b></div><span className="track tall"><i style={{ width: (v / top) * 100 + '%', background: c }} /></span></div>)}
+          {([[t('Доход'), income, 'var(--sky-2)'], [t('Расход'), total, 'var(--sun-2)']] as const).map(([n, v, c]) => <div key={n}><div className="row"><small>{n}</small><b>{money(v)}</b></div><span className="track tall"><i style={{ width: (v / top) * 100 + '%', background: c }} /></span></div>)}
           <div className="row"><small>{income >= total ? t('Осталось') : t('Больше дохода на')}</small><b className={income >= total ? 'in' : 'err'}>{money(Math.abs(income - total))}</b></div>
           {total > 0 && <div className="row"><small>{t('Картами {0}%, наличными {1}%', cardPct, 100 - cardPct)}</small></div>}
         </section>}

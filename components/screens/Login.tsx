@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState, type FormEvent, type ReactNode } from 'react';
 import { useDraft, useStore } from '../store';
-import { go, Guilloche, Icon, LangSeg, Logo } from '../ui';
+import { go, Icon, LangSeg, Logo, Stars } from '../ui';
 import { NewPin, PinPad } from '../Pin';
 import { known, tries, type Known } from '../../lib/storage';
 import { canLock } from '../../lib/lock';
@@ -14,7 +14,7 @@ export const fmtPhone = (d: string) => [d.slice(0, 3), d.slice(3, 6), d.slice(6,
 const digits = (s: string) => { const d = s.replace(/\D/g, ''); return (d.length > 10 && /^[78]/.test(d) ? d.slice(1) : d).slice(0, 10); };
 
 function Gate({ title, text, children }: { title: string; text?: string; children: ReactNode }) {
-  return <div className="gate"><header className="art"><Guilloche /><div className="row"><span className="logo"><Logo />Tiyn</span><LangSeg /></div><h1>{title}</h1>{text && <p>{text}</p>}</header><div className="body">{children}</div></div>;
+  return <div className="gate"><header className="art"><Stars /><i className="limb" aria-hidden="true"><i /></i><div className="row"><span className="logo"><Logo />Tiyn</span><LangSeg /></div><h1>{title}</h1>{text && <p>{text}</p>}</header><div className="body">{children}</div></div>;
 }
 
 export function Login() {
