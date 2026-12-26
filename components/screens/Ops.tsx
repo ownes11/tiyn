@@ -17,7 +17,7 @@ export function Ops() {
   const { now } = useStore();
   const { ops } = useData();
   const money = useMoney();
-  const [init] = useState(() => { const x = { ...preset }; if (x.q || x.cat || x.month || x.src) Object.assign(kept, { q: x.q, f: { ...NONE, cats: x.cat ? [x.cat] : [], month: x.month, src: x.src || 'all' }, limit: 60 }); Object.assign(preset, { q: '', cat: '', month: '', src: '' }); return { ...kept }; });
+  const [init] = useState(() => { const x = { ...preset }; if (x.q || x.cat || x.month || x.day || x.from || x.src) Object.assign(kept, { q: x.q, f: { ...NONE, cats: x.cat ? [x.cat] : [], month: x.month, from: x.day || x.from, to: x.day || x.to, src: x.src || 'all' }, limit: 60 }); Object.assign(preset, { q: '', cat: '', month: '', day: '', from: '', to: '', src: '' }); return { ...kept }; });
   const [q, setQ0] = useState(init.q), [f, setF0] = useState<F>(init.f), [limit, setLimit0] = useState(init.limit), [open, setOpen] = useState(false);
   const setLimit = (n: number) => { kept.limit = n; setLimit0(n); }, setQ = (s: string) => { kept.q = s; setQ0(s); setLimit(60); }, setF = (p: Partial<F>) => { kept.f = { ...f, ...p }; setF0(kept.f); setLimit(60); };
   const list = useMemo(() => {

@@ -18,8 +18,8 @@ export const moved = () => { const home = returning; returning = false; depth +=
 export const back = (fallback: string) => { if (depth > 0) { returning = true; history.back(); } else go(fallback); };
 
 /** С каким поиском и фильтром открыть список операций */
-export const preset = { q: '', cat: '', month: '', src: '' as '' | Op['source'] };
-export const openOps = (p: Partial<typeof preset>) => { Object.assign(preset, { q: '', cat: '', month: '', src: '' }, p); go('ops'); };
+export const preset = { q: '', cat: '', month: '', day: '', from: '', to: '', src: '' as '' | Op['source'] };
+export const openOps = (p: Partial<typeof preset>) => { Object.assign(preset, { q: '', cat: '', month: '', day: '', from: '', to: '', src: '' }, p); go('ops'); };
 
 /** Значок. У двухтоновых до черты записана полупрозрачная часть */
 export function Icon({ n, s = 24 }: { n: string; s?: number }) {
@@ -272,24 +272,5 @@ export function Pace({ days, cur, was, limit, label, prevName, curName, quiet }:
         {at !== null && <div className="tip" style={{ left: Math.min(w - 78, Math.max(78, x(at))) }}><b>{t('К {0} числу', at + 1)}</b>{at <= last && <div>{curName}: {money(cur[at])}</div>}{was && <div>{prevName}: {money(was[Math.min(at, was.length - 1)])}</div>}</div>}
       </div>
     </>
-  );
-}
-
-/** Кольцо категорий: пять главных и остальные вместе. Нажатие показывает долю в середине */
-export function Ring({ parts, total, label }: { parts: { id: string; name: string; v: number }[]; total: number; label: string }) {
-  const money = useMoney(), [on, setOn] = useState(0), r = 80, len = 2 * Math.PI * r, gap = parts.length > 1 ? 5 : 0, one = parts[Math.min(on, parts.length - 1)];
-  let from = 0;
-  return (
-    <div className="ringbox">
-      <svg className="ring" viewBox="0 0 200 200" role="group" aria-label={label}>
-        {parts.map((p, i) => {
-          const share = p.v / total, long = Math.max(1.5, share * len - gap), start = from * len + gap / 2;
-          from += share;
-          return <circle key={p.id} className={p === one ? 'on' : ''} cx="100" cy="100" r={r} pathLength={len} strokeDasharray={`${long} ${len - long}`} strokeDashoffset={-start} style={{ '--c': p.id === 'rest' ? 'var(--rest)' : cat(p.id).color } as React.CSSProperties} role="button" tabIndex={0} aria-pressed={p === one}
-            aria-label={`${p.name}: ${money(p.v)}, ${Math.round(share * 100)}%`} onClick={() => setOn(i)} onKeyDown={e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setOn(i); } }} />;
-        })}
-      </svg>
-      <div className="ringin" aria-hidden="true"><span>{one.name}</span><b>{Math.round((one.v / total) * 100)}%</b><small>{money(one.v)}</small></div>
-    </div>
   );
 }
