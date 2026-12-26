@@ -36,7 +36,9 @@ export function Range({ data, at, onPick, label, value, ticks }: { data: Bucket[
         <defs>
           <radialGradient id={id + 's'}><stop offset="0" stopColor="#FFF3D0" stopOpacity=".95" /><stop offset=".16" stopColor="#FFD27A" stopOpacity=".7" /><stop offset=".45" stopColor="#FF9E6B" stopOpacity=".26" /><stop offset="1" stopColor="#FF9E6B" stopOpacity="0" /></radialGradient>
           <linearGradient id={id + 'c'} gradientUnits="userSpaceOnUse" x1={sx - 150} x2={sx + 150} y1="0" y2="0"><stop offset="0" stopColor="#DCE6FF" stopOpacity=".3" /><stop offset=".5" stopColor="#FFE9BE" /><stop offset="1" stopColor="#DCE6FF" stopOpacity=".3" /></linearGradient>
-          <linearGradient id={id + 'f'} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--mist)" stopOpacity="0" /><stop offset=".72" stopColor="var(--mist)" stopOpacity=".92" /><stop offset="1" stopColor="var(--mist)" /></linearGradient>
+          <linearGradient id={id + 'f'} x1="0" x2="0" y1="0" y2="1"><stop offset="0" stopColor="var(--mist)" stopOpacity="0" /><stop offset=".5" stopColor="var(--mist)" stopOpacity=".62" /><stop offset=".94" stopColor="var(--mist)" /></linearGradient>
+          {/* Тени и блики тают к подножию, иначе у гор виден обрез */}
+          {[['d', '#060B2E'], ['g', '#FFC98A']].map(([k, c]) => land.ridges.map((r, i) => <linearGradient key={k + i} id={id + k + i} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={r.base - h * 0.3} y2={r.base - 2}><stop offset="0" stopColor={c} /><stop offset="1" stopColor={c} stopOpacity="0" /></linearGradient>))}
           {land.ridges.map((r, i) => { const k = rows > 1 ? i / (rows - 1) : 0.4; return <linearGradient key={i} id={id + 'r' + i} gradientUnits="userSpaceOnUse" x1="0" x2="0" y1={r.base - h * 0.59} y2={r.base + 26}><stop offset="0" stopColor={`color-mix(in oklab,var(--far),var(--near) ${k * 100}%)`} /><stop offset=".62" stopColor={`color-mix(in oklab,var(--far),var(--near) ${k * 100}%)`} /><stop offset="1" stopColor={`color-mix(in oklab,var(--far2),var(--near2) ${k * 100}%)`} /></linearGradient>; })}
           {land.ridges.map((r, i) => <clipPath key={i} id={id + 'k' + i}><path d={r.body} /></clipPath>)}
         </defs>
@@ -47,11 +49,11 @@ export function Range({ data, at, onPick, label, value, ticks }: { data: Bucket[
           <g clipPath={`url(#${id}k${i})`}>{cut[i].map(({ p, left, right, snow }) => {
             // Склон, обращённый к солнцу, теплее и светлее, обратный уходит в тень
             const s = Math.max(-1, Math.min(1, (p.x - sx) / 90)), near = Math.exp(-Math.abs(p.x - sx) / 130);
-            return <g key={p.i}>{p.snow && <path d={snow} fill="#F4F7FF" opacity={0.9 - 0.25 * (i / rows)} />}<path d={right} fill="#060B2E" opacity={0.25 + 0.17 * s} /><path d={left} fill="#060B2E" opacity={0.1 - 0.1 * s} /><path d={s > 0 ? left : right} fill="#FFC98A" opacity={Math.abs(s) * near * 0.34} /></g>;
+            return <g key={p.i}>{p.snow && <path d={snow} fill="#F4F7FF" opacity={0.9 - 0.25 * (i / rows)} />}<path d={right} fill={`url(#${id}d${i})`} opacity={0.25 + 0.17 * s} /><path d={left} fill={`url(#${id}d${i})`} opacity={0.1 - 0.1 * s} /><path d={s > 0 ? left : right} fill={`url(#${id}g${i})`} opacity={Math.abs(s) * near * 0.34} /></g>;
           })}</g>
           <path d={r.line} fill="none" stroke={`url(#${id}c)`} strokeWidth={i ? 1 : 1.3} strokeLinejoin="round" opacity={0.85 - i * 0.1} />
-          <rect x="0" y={r.base - 34} width={w} height={h - r.base + 68} fill={`url(#${id}f)`} opacity={i === rows - 1 ? 1 : 0.2} />
         </g>)}
+        <rect x="0" y={h - 104} width={w} height="106" fill={`url(#${id}f)`} />
         <circle cx={sx} cy={sy} r={wide ? 150 : 95} fill={`url(#${id}s)`} className="bloom" />
         <g className="days">{ticks.filter(i => Math.abs(i - at) * ((w - 44) / Math.max(1, data.length - 1)) > (data[i].label.length > 2 ? 35 : 24)).map(i => <text key={i} x={land.xs[i]} y={h + 21}>{data[i].label}</text>)}
           <rect x={Math.min(w - 40, Math.max(4, sx - 18))} y={h + 3} width="36" height="26" rx="13" /><text className="on" x={Math.min(w - 22, Math.max(22, sx))} y={h + 21}>{data[at]?.label}</text></g>
