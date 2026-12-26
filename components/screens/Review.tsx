@@ -14,9 +14,9 @@ import { show } from '../../lib/report';
 import { t } from '../../lib/i18n';
 import type { Op } from '../../lib/types';
 
-const FAST = { out: ['cafe', 'food', 'transport', 'shop', 'home', 'health', 'beauty'], in: ['salary', 'side', 'stipend', 'people-in', 'gift-in', 'debt-in', 'refund'] };
+const FAST = { out: ['cafe', 'food', 'transport', 'shop', 'home', 'health', 'work'], in: ['salary', 'side', 'stipend', 'people-in', 'gift-in', 'debt-in', 'refund'] };
 const DAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
-const PEOPLE = [['family', 'heart', 'Семья'], ['debt', 'hand', 'Қарыз'], ['gift', 'gift', 'Подарок'], ['transfer', 'swap', 'Просто перевод']] as const;
+const PEOPLE = [['family', 'heart', 'Семья'], ['work', 'work', 'Работа'], ['debt', 'hand', 'Қарыз'], ['gift', 'gift', 'Подарок'], ['transfer', 'swap', 'Просто перевод']] as const;
 /** Только название, без «ТОО» и кавычек: так его ищут люди */
 const plainName = (s: string) => s.replace(LEGAL, '').replace(/["«»“”]/g, '').trim();
 /** По одной карточке: сначала самые крупные суммы, один ответ применяется ко всем таким операциям */
@@ -69,9 +69,9 @@ export function Review() {
           <b className="huge">{u.kind === 'in' ? '+' : ''}{money(u.total)}</b><small>{u.ops.length > 1 ? t('{0} {1}, последняя {2}', u.ops.length, plural(u.ops.length, 'операция', 'операции', 'операций'), dayMonth(last)) : dayMonth(last)}</small>
           {u.raw && u.raw !== u.title && !u.person && <small>{t('В выписке')}: {u.raw}</small>}</div>
         {(known || u.ops[0].firm === MANY) && <p className="hint"><Icon n="shop" s={20} /><span>{known ? t('По реестру компаний: {0}', t(known.label).toLowerCase()) : t('В реестре несколько компаний с таким названием, и занимаются они разным.')}</span></p>}
-        {u.person && <div className="two">{PEOPLE.map(([id, icon, name]) => <button key={id} className="btn plain" onClick={() => set(id, u)}><Icon n={icon === 'heart' ? 'users' : icon} s={20} />{t(name)}</button>)}</div>}
+        {u.person && <div className="two odd">{PEOPLE.map(([id, icon, name]) => <button key={id} className="btn plain" onClick={() => set(id, u)}><Icon n={icon} s={20} />{t(name)}</button>)}</div>}
         {u.person && <small style={{ textAlign: 'center' }}>{t('Или это была покупка:')}</small>}
-        <CatGrid label={t('Категория')} ids={ids} onPick={c => set(c, u)} more={() => setAll(true)} />
+        <CatGrid label={t('Категория')} ids={u.person ? ids.map(x => (x === 'work' ? 'beauty' : x)) : ids} onPick={c => set(c, u)} more={() => setAll(true)} />
         {u.kind === 'out' && <details className="recall"><summary><Icon n="bulb" s={20} /><b className="grow">{t('Не помните?')}</b><Icon n="down" s={16} /></summary>
           {near.map(({ op, same }) => <div className="place" key={op.id}><span className="grow">{dayMonth(op.date)}, {t(DAYS[new Date(op.date + 'T12:00').getDay()])}<small>{same.length ? t('В тот же день: {0}', same.map(show).join(', ')) : t('Других трат в тот день нет')}</small></span><b>{money(op.amount)}</b></div>)}
           {!u.person && <><small>{t('Найти это место в интернете. Поиск откроется в новой вкладке и получит только название.')}</small><div className="two"><a className="btn plain" target="_blank" rel="noreferrer" href={'https://2gis.kz/search/' + encodeURIComponent(name)}><Icon n="pin" s={20} />2GIS</a><a className="btn plain" target="_blank" rel="noreferrer" href={'https://www.google.com/search?q=' + encodeURIComponent(name + ' Казахстан')}><Icon n="search" s={20} />Google</a></div></>}</details>}

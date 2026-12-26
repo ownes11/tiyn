@@ -50,6 +50,9 @@ export type Lang = 'ru' | 'kk';
 export type Theme = 'auto' | 'light' | 'dark';
 export type AlertKind = 'limits' | 'plans' | 'debts' | 'cash' | 'prices' | 'data';
 
+/** Кем приходится получатель переводов */
+export type Relative = 'husband' | 'wife' | 'child' | 'mother' | 'father' | 'sibling' | 'kin';
+
 export interface Profile {
   name: string;
   phone: string;
@@ -58,6 +61,8 @@ export interface Profile {
   limits: Limits;
   /** Запомненные категории: название операции → категория */
   rules: Record<string, string>;
+  /** Близкие: имя, как в выписке, → кем приходится */
+  family: Record<string, Relative>;
   statements: StatementInfo[];
   /** Операции из выписок, удалённые вручную: при повторной загрузке не возвращаем */
   removed: string[];
@@ -74,7 +79,7 @@ export interface Profile {
   backupAt: string;
 }
 export const blankProfile = (name: string, phone: string): Profile => ({
-  name, phone, agreed: false, hideSums: false, limits: { total: 0, cats: {} }, rules: {}, statements: [], removed: [],
+  name, phone, agreed: false, hideSums: false, limits: { total: 0, cats: {} }, rules: {}, family: {}, statements: [], removed: [],
   plans: [], notPlans: [], parties: [], seen: [], off: [], rates: {}, okay: [], backupAt: '',
 });
 

@@ -1,7 +1,7 @@
 'use client';
 import { useState } from 'react';
 import { useData, useStore } from '../store';
-import { Blank, go, Icon, openOps, Rank, Ring, Roll, Seg, Top, useMoney, Way } from '../ui';
+import { Blank, CatIcon, go, Icon, openOps, Rank, Ring, Roll, Seg, Top, useMoney, Way } from '../ui';
 import { addDays, addMonths, dayMonth, daysBetween, daysIn, monthLabel, monthOf, monthShort, weekday, weekStart } from '../../lib/dates';
 import { between, biggest, byCat, bySource, counted, delta, inMonth, sum, topDay } from '../../lib/stats';
 import { lastMonth } from '../../lib/insights';
@@ -70,6 +70,7 @@ export function Stats() {
             {shown.map(([c, v]) => <Rank key={c} id={c} title={t(cat(c).name)} sum={money(v)} part={v / cats[0][1]} hint={pctOf(v)} onClick={() => openOps(p === 'month' ? { cat: c, month: monthOf(from) } : { cat: c })} />)}
             {cats.length > shown.length && <button className="textbtn" onClick={() => setFull(true)}>{t('Показать ещё: {0}', cats.length - shown.length)}</button>}</section>}
       </div><div>
+        {total > 0 && <div className="two">{([['family', 'Семья'], ['work', 'Работа']] as const).map(([id, name]) => <a key={id} className="card tile sect" href={'#' + id}><CatIcon id={id} s={34} /><span><small>{t(name)}</small><b>{money(cats.find(c => c[0] === id)?.[1] ?? 0)}</b></span></a>)}</div>}
         {total > 0 && p === 'month' && <Way main to={'report-' + monthOf(from)} icon="magic" title={t('Полный разбор месяца')} hint={t('Главное, нетипичные траты и где сэкономить')} />}
         {(total > 0 || income > 0) && <section className="card stack">
           <h2>{t('Доходы и расходы')}</h2>

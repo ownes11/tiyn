@@ -34,7 +34,7 @@ export function usual(all: Op[], m: string): Record<string, number> | null {
 
 export interface Odd { id: string; kind: 'double' | 'place' | 'cat' | 'grow'; op?: Op; cat: string; title: string; text: string; extra: number }
 // Платежи, которые и должны быть крупными: сравнивать их с кофе нет смысла
-const BIG_BY_NATURE = new Set(['loan', 'home', 'transfer', 'family', 'gift', 'debt', 'withdraw', 'travel', 'study', 'gov', 'fee', 'other']);
+const BIG_BY_NATURE = new Set(['loan', 'home', 'work', 'transfer', 'family', 'gift', 'debt', 'withdraw', 'travel', 'study', 'gov', 'fee', 'other']);
 /**
  * Нетипичные траты месяца. Сравниваем только с вашей собственной историей:
  * возможное двойное списание, покупка намного дороже обычной и категория, которая резко выросла.

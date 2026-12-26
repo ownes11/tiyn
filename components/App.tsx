@@ -22,6 +22,7 @@ import { People } from './screens/People';
 import { ReceiptScreen } from './screens/Receipt';
 import { Plans } from './screens/Plans';
 import { Toi } from './screens/Toi';
+import { SectionScreen } from './screens/Section';
 import { Cash } from './screens/Cash';
 import { Alerts } from './screens/Alerts';
 
@@ -37,6 +38,7 @@ function screenOf(route: string) {
     case 'upload': return <Upload />;
     case 'review': return <Review />;
     case 'people': return <People />;
+    case 'family': case 'work': return <SectionScreen key={route} id={route} />;
     case 'receipt': return <ReceiptScreen />;
     case 'plans': return <Plans />;
     case 'alerts': return <Alerts />;
@@ -57,7 +59,7 @@ function Screens() {
   const inside = !!data?.profile.agreed && !locked;
   const screen = locked ? <Lock /> : !data ? <Login /> : !data.profile.agreed ? <Welcome /> : screenOf(route);
   // Незнакомый адрес открывает главную, поэтому и меню отмечает главную
-  const known = /^(manual|edit-|report-|toi|cash|limits|profile|upload|review|people|receipt|plans|alerts|chat|more)/.test(route), at = TABS.includes(route) ? route : known ? '' : 'home';
+  const known = /^(manual|edit-|report-|toi|cash|limits|profile|upload|review|people|family|work|receipt|plans|alerts|chat|more)/.test(route), at = TABS.includes(route) ? route : known ? '' : 'home';
   // Из профиля удобно сразу перейти в другой раздел, поэтому меню внизу остаётся
   const menu = inside && (!!at || route === 'more');
   const side = at || (route.startsWith('toi') ? 'toi' : route.startsWith('cash') ? 'cash' : route.startsWith('report') ? 'stats' : route.startsWith('edit') ? 'ops' : ['manual', 'receipt'].includes(route) ? 'add' : route);

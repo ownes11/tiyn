@@ -18,9 +18,10 @@ export const OUT: Category[] = [
   { id: 'fun', name: 'Развлечения', color: '#A738C5', words: ['кино', 'игр', 'концерт', 'боулинг', 'театр', 'cinema', 'ticket', 'билет', 'караоке', 'kidz'] },
   { id: 'subs', name: 'Подписки', color: '#8843DB', words: ['подписк', 'subscription', 'жазылым'] },
   { id: 'study', name: 'Учёба', color: '#2955D3', words: ['книг', 'учёб', 'учеб', 'курс', 'универ', 'тетрад', 'распечатк', 'репетитор', 'школ', 'детский сад', 'образован', 'college', 'university', 'оқу'] },
+  { id: 'work', name: 'Работа', color: '#2F5573', words: ['работ', 'рабоч', 'коворкинг', 'командировк', 'офис', 'спецодежд', 'визитк', 'реклам', 'таргет', 'хостинг', 'бухгалтер', 'жұмыс', 'кеңсе'] },
   { id: 'travel', name: 'Поездки', color: '#068BC0', words: ['отель', 'гостиниц', 'авиабилет', 'hotel', 'hostel', 'airlines', 'avia', 'туризм'] },
   { id: 'transfer', name: 'Переводы', color: '#5E2ABC', words: ['перевод', 'перевел', 'перевёл', 'аударым'] },
-  { id: 'family', name: 'Семья', color: '#E1497A', words: ['мама', 'маме', 'папа', 'папе', 'анам', 'әкем', 'родител'] },
+  { id: 'family', name: 'Семья', color: '#E1497A', words: ['мама', 'маме', 'папа', 'папе', 'анам', 'әкем', 'родител', 'муж', 'мужу', 'жена', 'жене', 'сын', 'сыну', 'дочь', 'дочери', 'дочке', 'дети', 'детям', 'ребенку', 'брат', 'брату', 'сестра', 'сестре', 'семья', 'семье', 'күйеуім', 'әйелім', 'ұлым', 'қызым', 'балам', 'апам', 'отбас'] },
   { id: 'gift', name: 'Подарки', color: '#E95145', words: ['подарок', 'подарк', 'той', 'цветы', 'свадьб', 'flowers', 'сыйлық'] },
   { id: 'loan', name: 'Кредиты', color: '#AF2843', words: ['кредит', 'рассрочк', 'займ', 'kaspi red', 'микрокредит', 'ипотек', 'несие'] },
   { id: 'gov', name: 'Налоги и штрафы', color: '#5B6986', words: ['налог', 'штраф', 'госпошлин', 'цон', 'взнос', 'осмс', 'egov', 'пдд', 'салық'] },
@@ -56,7 +57,9 @@ export const ruleFor = (o: Pick<Op, 'title' | 'kind'>) => (o.kind === 'in' ? '+'
 export const isDebt = (o: Pick<Op, 'cat'>) => o.cat === 'debt' || o.cat === 'debt-in';
 export const personOf = (o: Pick<Op, 'title'>) => o.title.replace(/^(Перевод|Аударым):\s*/, '');
 
-const WHOLE = /^(той|чай|свет|газ|цон|пдд|вода|курс|дом|farm|shop|store|drug|обед|gym|азс)$/;
+/** Человек сам написал, что трата рабочая: «такси по работе» важнее, чем слово «такси» */
+const FOR_WORK = /(^|[^\p{L}])(для работы|по работе|на работу|с работы|рабоч(ая|ий|ее|ие) |в командировк|жұмысқа|жұмыс үшін)/u;
+const WHOLE = /^(той|чай|свет|газ|цон|пдд|вода|курс|дом|farm|shop|store|drug|обед|gym|азс|муж|мужу|жена|жене|сын|сыну|дети|детям|брат|брату|балам|апам|ұлым|қызым|офис)$/;
 const hit = (list: Category[], key: string) => list.find(c => c.words.some(w => {
   const ww = w.replace(/ё/g, 'е');
   // Короткие слова вроде «той» и «газ» не должны срабатывать внутри других слов
@@ -72,6 +75,7 @@ export function guess(title: string, rules: Record<string, string> = {}): { kind
   }
   const inc = hit(IN, key);
   if (inc) return { kind: 'in', cat: inc.id, known: true };
+  if (FOR_WORK.test(key)) return { kind: 'out', cat: 'work', known: true };
   const out = merchant(title)?.cat ?? hit(OUT, key)?.id ?? byWords(title);
   return { kind: 'out', cat: out ?? 'other', known: !!out };
 }

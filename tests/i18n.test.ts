@@ -4,6 +4,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { KK } from '../lib/kk.ts';
 import { IN, OUT, SOURCES } from '../lib/categories.ts';
 import { QUESTIONS } from '../lib/answers.ts';
+import { RELATIVES } from '../lib/section.ts';
 import { ALERT_KINDS } from '../lib/alerts.ts';
 
 const files = [...['components', 'components/screens'].flatMap(d => readdirSync(d).filter(f => f.endsWith('.tsx')).map(f => `${d}/${f}`)), 'lib/alerts.ts', 'lib/answers.ts', 'lib/report.ts', 'lib/insights.ts', 'lib/export.ts'];
@@ -22,7 +23,7 @@ test('у каждой строки интерфейса есть казахск�
     for (const m of s.matchAll(/>([^<>{}'`]*[А-Яа-яЁё][^<>{}'`]*)</g)) if (!SKIP.has(m[1].trim())) missing.push(`${f}: разметка: ${m[1]}`);
   }
   for (const x of [...OUT, ...IN]) if (!KK[x.name]) missing.push(x.name);
-  for (const x of [...Object.values(SOURCES).filter(x => RU.test(x)), ...QUESTIONS.map(q => q.q), ...ALERT_KINDS.flatMap(a => [a[1], a[2]])]) if (!KK[x]) missing.push(x);
+  for (const x of [...Object.values(SOURCES).filter(x => RU.test(x)), ...QUESTIONS.map(q => q.q), ...RELATIVES.map(r => r[1]), ...ALERT_KINDS.flatMap(a => [a[1], a[2]])]) if (!KK[x]) missing.push(x);
   assert.deepEqual(missing, []);
 });
 test('подстановки {0}, {1} в переводе те же, что в русском тексте', () => {

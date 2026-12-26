@@ -108,6 +108,8 @@ const BRANDS: [string, string, string][] = [
   ['spotify', 'Spotify', 'subs'],
   ['apple\\.com|itunes|app ?store|=apple', 'Apple', 'subs'],
   ['youtube', 'YouTube Premium', 'subs'],
+  ['facebk|facebook ?ads|meta ?ads|google ?\\*? ?ads|tiktok ?ads|yandex ?direct|яндекс ?директ', '', 'work'],
+  ['=hh\\.kz|headhunter', '', 'work'],
   ['google', 'Google', 'subs'],
   ['openai|chatgpt', 'ChatGPT', 'subs'],
   ['claude|anthropic', 'Claude', 'subs'],
@@ -123,6 +125,7 @@ const BRANDS: [string, string, string][] = [
 
 /** Слова, по которым понятно, чем занимается место, даже если это неизвестное ИП. Пишут их и кириллицей, и латиницей. */
 const WORDS: [string, string][] = [
+  ['work', 'коворкинг|kovorking|co-?working|спец ?одежд|spec ?odezhd|визитк|=реклам|рекламн|=reklama|бухгалтер|buhgalter'],
   // Сначала то, что иначе спуталось бы с более общим словом
   ['study', 'автошкол|avtoshkol|канцтовар|канцеляр|=канц|kanctovar|=copy|копи-?центр|ксерокс|типограф|распечат'],
   ['shop', 'зоомаг|зоотовар|zoomag|=pet ?shop|детск\\S* (одежд|товар|магазин)|chehol|чехл|запчаст\\S* для телефон'],
