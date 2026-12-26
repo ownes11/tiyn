@@ -1,18 +1,20 @@
 'use client';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { useData, useStore } from '../store';
-import { Blank, CatIcon, go, Head, openOps, useMoney } from '../ui';
+import { Blank, CatGrid, CatIcon, go, Head, Icon, openOps, Sheet, useMoney } from '../ui';
 import { cat, OUT, personOf, ruleFor } from '../../lib/categories';
 import { OWN_RULE } from '../../lib/import';
 import { mark } from '../../lib/section';
 import { RelativePick } from './Section';
+import { Each } from './Each';
 import { addMonths, monthOf } from '../../lib/dates';
 import { plural } from '../../lib/format';
 import { t } from '../../lib/i18n';
 import type { Op } from '../../lib/types';
 
 interface P { name: string; key: string; out: Op[]; in: Op[]; total: number }
-const KINDS = [['buy', 'Покупка'], ['family', 'Семья'], ['work', 'Работа'], ['debt', 'Қарыз'], ['gift', 'Подарок']] as const;
+/** За что чаще всего платят переводом. Остальные категории открываются кнопкой «Другая» */
+const FAST = ['transport', 'food', 'market', 'charity', 'family', 'work', 'debt', 'gift'];
 const HINT: Record<string, string> = { transfer: 'Пока считается как обычный перевод', work: 'Попадёт в раздел «Работа»', debt: 'Не трата. Кто кому должен, видно в разделе «Той и қарыз»', gift: 'Попадёт в подарки в разделе «Той и қарыз»' };
 
 export function People() {
@@ -37,26 +39,30 @@ export function People() {
     putOps(r.ops); setProfile({ rules: r.rules });
     say(c === OWN_RULE ? t('{0}: это вы, больше не считаем тратой', p.name) : `${p.name}: ${t(cat(c).name).toLowerCase()}`, () => { putOps(r.was); setProfile({ rules: before }); });
   };
+  const [more, setMore] = useState<P | null>(null), [each, setEach] = useState<string | null>(null);
   const recent = list.filter(p => p.total > 0);
 
   return (
     <div className="page">
       <Head title={t('Переводы людям')} to="more" />
-      <p className="muted">{t('Многие платят за товары и услуги переводом на карту. Отметьте один раз, что это за перевод, и Tiyn применит это ко всем следующим.')}</p>
+      <p className="muted">{t('Многие платят за товары и услуги переводом на карту. Отметьте один раз, за что вы платите человеку, и Tiyn применит это ко всем переводам ему. Если платите за разное, выберите категорию для каждого перевода.')}</p>
       {!list.length ? <Blank icon="users" title={t('Переводов пока нет')} text={t('Они появятся после загрузки выписки.')}><button className="btn" onClick={() => go('upload')}>{t('Загрузить выписки')}</button></Blank>
         : <div className="card row"><span><small>{t('Переведено за 3 месяца')}</small><b className="big">{money(recent.reduce((s, p) => s + p.total, 0))}</b></span><span className="right"><small>{t('Получателей')}</small><b className="big">{recent.length}</b></span></div>}
       {list.slice(0, 40).map(p => {
-        const c = p.out.at(-1)!.cat, now3 = c === 'transfer' ? '' : ['family', 'work', 'debt', 'gift'].includes(c) ? c : 'buy';
+        const ids = [...new Set(p.out.map(o => cat(o.cat).id))], c = cat(p.out.at(-1)!.cat).id, one = ids.length === 1 ? c : '';
+        const chips = one && one !== 'transfer' && !FAST.includes(one) ? [one, ...FAST] : FAST;
         return (
           <section className="card stack" key={p.key}>
             <div className="row"><CatIcon id={c} /><button className="plainbtn grow" onClick={() => openOps({ q: p.name })}><b>{p.name}</b><small>{p.out.length} {plural(p.out.length, 'перевод', 'перевода', 'переводов')}{p.in.length ? ', ' + t('обратно {0}', money(p.in.reduce((s, o) => s + o.amount, 0))) : ''}</small></button><b className="sum">{money(p.total || p.out.reduce((s, o) => s + o.amount, 0))}</b></div>
-            <div className="four five" role="group" aria-label={p.name}>{KINDS.map(([k, n]) => <button key={k} aria-pressed={now3 === k} onClick={() => set(p, k === 'buy' ? 'market' : k)}>{t(n)}</button>)}</div>
-            {now3 === 'buy' ? <select id={'pc-' + p.key} className="field pick" aria-label={t('Категория')} value={c} onChange={e => set(p, e.target.value)}>{OUT.filter(x => !['transfer', 'family', 'work', 'debt', 'gift', 'withdraw', 'fee'].includes(x.id)).map(x => <option key={x.id} value={x.id}>{t(x.name)}</option>)}</select>
-              : c === 'family' ? <RelativePick title={p.name} />
-              : <div className="row"><small className="grow">{t(HINT[c] ?? HINT.transfer)}</small>{!now3 && <button className="textbtn" onClick={() => set(p, OWN_RULE)}>{t('Это мой счёт')}</button>}</div>}
+            <div className="chips wrap" role="group" aria-label={t('За что вы перевели?') + ' ' + p.name}>{chips.map(k => <button key={k} className="chip" aria-pressed={one === k} onClick={() => set(p, one === k ? 'transfer' : k)}>{t(cat(k).name)}</button>)}<button className="chip" onClick={() => setMore(p)}>{t('Другая')}<Icon n="down" s={14} /></button></div>
+            {one === 'family' && <RelativePick title={p.name} />}
+            <div className="row"><small className="grow">{!one ? t('По-разному: {0}', ids.map(x => t(cat(x).name).toLowerCase()).join(', ')) : HINT[one] ? t(HINT[one]) : ''}</small>{one === 'transfer' && <button className="textbtn" onClick={() => set(p, OWN_RULE)}>{t('Это мой счёт')}</button>}</div>
+            {p.out.length > 1 && <button className="textbtn" onClick={() => setEach(p.out[0].title)}><Icon n="split" s={18} />{t('Выбрать для каждого перевода')}</button>}
           </section>
         );
       })}
+      <Sheet open={!!more} onClose={() => setMore(null)} title={more?.name ?? ''}><CatGrid label={t('Категория')} ids={OUT.map(x => x.id).filter(x => x !== 'withdraw' && x !== 'fee')} value={more ? cat(more.out.at(-1)!.cat).id : ''} onPick={c => { if (more) set(more, c); setMore(null); }} /></Sheet>
+      <Each title={each} onClose={() => setEach(null)} />
     </div>
   );
 }

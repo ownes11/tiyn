@@ -141,7 +141,7 @@ export function OpRow({ op, meta }: { op: Op; meta?: string }) {
       <CatIcon id={op.cat} src={op.source} />
       <span className="grow">
         <span className="t">{show(op.title)}</span>
-        <small>{op.own ? t(WHY[op.own]) : op.soft ? t('Примерно: {0}', t(cat(op.cat).name).toLowerCase()) : t(cat(op.cat).name)}{op.excluded && ', ' + t('не в аналитике')}{meta && ', ' + meta}<span className="sr"> {t(SOURCES[op.source])}</span></small>
+        <small>{op.own ? t(WHY[op.own]) : op.soft ? t('Примерно: {0}', t(cat(op.cat).name).toLowerCase()) : t(cat(op.cat).name)}{op.excluded && ', ' + t('не в аналитике')}{op.part ? ', ' + t('часть операции') : op.full ? ', ' + t('остаток от {0}', money(op.full)) : ''}{meta && ', ' + meta}<span className="sr"> {t(SOURCES[op.source])}</span></small>
       </span>
       <span className={op.kind === 'in' && !off ? 'sum in' : 'sum'}>{op.kind === 'in' ? '+' : '−'}{money(op.amount)}</span>
     </a>

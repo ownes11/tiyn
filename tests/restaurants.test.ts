@@ -13,7 +13,7 @@ test('рестораны из старых выписок переносятся
   const o = (id: string, title: string, x = {}) => op('2026-11-03', 9000, { id, title, raw: title, cat: 'cafe', source: 'kaspi', stmt: 's', ...x });
   const ops = [o('1', 'Navat'), o('2', 'Coffee Boom'), o('3', 'Del Papa'), o('4', 'Ресторан', { stmt: undefined })], { rev: _, ...old } = profile({ rules: { 'del papa': 'cafe' } });
   const d = upgrade({ ops, profile: old as ReturnType<typeof profile> });
-  assert.deepEqual(d.ops.map(x => x.cat), ['rest', 'cafe', 'cafe', 'cafe']); assert.equal(d.profile.rev, 1);
+  assert.deepEqual(d.ops.map(x => x.cat), ['rest', 'cafe', 'cafe', 'cafe']); assert.equal(d.profile.rev, 2);
   // После этого человек вернул место в кафе, и так и остаётся
   assert.equal(upgrade({ ...d, ops: d.ops.map(x => ({ ...x, cat: 'cafe' })) }).ops[0].cat, 'cafe');
 });

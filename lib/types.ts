@@ -36,6 +36,10 @@ export interface Op {
   firm?: number;
   /** Категория примерная: выбрана по виду деятельности, человек её ещё не подтвердил */
   soft?: boolean;
+  /** Сумма из банка, если часть операции отделили в другую категорию. В amount тогда остаток */
+  full?: number;
+  /** Это отделённая часть: id исходной операции */
+  part?: string;
 }
 
 export interface Limits { total: number; cats: Record<string, number> }
@@ -82,7 +86,7 @@ export interface Profile {
 }
 export const blankProfile = (name: string, phone: string): Profile => ({
   name, phone, agreed: false, hideSums: false, limits: { total: 0, cats: {} }, rules: {}, family: {}, statements: [], removed: [],
-  plans: [], notPlans: [], parties: [], seen: [], off: [], rates: {}, okay: [], backupAt: '', rev: 1,
+  plans: [], notPlans: [], parties: [], seen: [], off: [], rates: {}, okay: [], backupAt: '', rev: 2,
 });
 
 export interface Data { profile: Profile; ops: Op[] }

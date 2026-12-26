@@ -2,6 +2,7 @@ import type { Op, Profile, Source, StatementInfo } from './types.ts';
 import type { Statement } from './bank/statement.ts';
 import { bankish, describe } from './bank/describe.ts';
 import { ruleFor, ruleKey } from './categories.ts';
+import { fullOf, partsOf } from './split.ts';
 import { addDays, daysBetween, daysIn, monthOf } from './dates.ts';
 
 /** Правило «это перевод самому себе» хранится рядом с правилами категорий */
@@ -61,10 +62,10 @@ export function merge(existing: Op[], list: Statement[], profile: Pick<Profile, 
   let dup = 0, gone = 0, joined = 0;
 
   // Одна операция из отчёта и из выписки: сумма в отчёте округлена, дата может отличаться на день-два
-  const paired = new Set<string>(), stored = old.filter(o => o.stmt && o.source === 'halyk');
+  const paired = new Set<string>(), stored = old.filter(o => o.stmt && !o.part && o.source === 'halyk');
   const twin = (o: Op) => {
     if (o.source !== 'halyk') return false;
-    const t = [...stored, ...add].filter(x => x.source === 'halyk' && fromReport(x) !== fromReport(o) && !paired.has(x.id) && x.kind === o.kind && Math.abs(x.amount - o.amount) <= 0.5 && Math.abs(daysBetween(x.date, o.date)) <= 2)
+    const t = [...stored, ...add].filter(x => x.source === 'halyk' && fromReport(x) !== fromReport(o) && !paired.has(x.id) && x.kind === o.kind && Math.abs(fullOf(x) - o.amount) <= 0.5 && Math.abs(daysBetween(x.date, o.date)) <= 2)
       .sort((a, b) => Math.abs(daysBetween(a.date, o.date)) - Math.abs(daysBetween(b.date, o.date)))[0];
     if (t) paired.add(t.id);
     return !!t;
@@ -88,18 +89,21 @@ export function merge(existing: Op[], list: Statement[], profile: Pick<Profile, 
   }
 
   // Ручная запись или чек о той же покупке: оставляем одну операцию, дописанное человеком сохраняем
-  const manual = old.filter(o => !o.stmt && !o.own), used = new Set<string>();
+  const manual = old.filter(o => !o.stmt && !o.own && !o.part), used = new Set<string>();
   for (const o of add) {
     if (o.own) continue;
-    const m = manual.find(x => !used.has(x.id) && x.kind === o.kind && (x.source === o.source || x.items || x.url) && Math.abs(x.amount - o.amount) < 1 && Math.abs(daysBetween(x.date, o.date)) <= 1);
+    const m = manual.find(x => !used.has(x.id) && x.kind === o.kind && (x.source === o.source || x.items || x.url) && Math.abs(fullOf(x) - o.amount) < 1 && Math.abs(daysBetween(x.date, o.date)) <= 1);
     if (!m) continue;
     used.add(m.id); remove.push(m.id); joined++;
     Object.assign(o, { title: m.title, note: m.note, excluded: m.excluded, items: m.items, url: m.url, cat: m.cat === 'other' || m.cat === 'other-in' ? o.cat : m.cat });
+    // Запись уже разделили на части: они переходят к операции из выписки
+    const parts = partsOf(old, m.id);
+    if (parts.length) { o.full = o.amount; for (const p of parts) { o.amount = Math.round((o.amount - p.amount) * 100) / 100; update.set(p.id, { ...p, part: o.id, date: o.date, source: o.source, stmt: o.stmt }); } }
   }
 
   const fresh = new Set(add);
-  const mark = (o: Op, own: Op['own']) => { if (fresh.has(o)) o.own = own; else update.set(o.id, { ...o, own }); };
-  const all = [...old.filter(o => !used.has(o.id) && o.stmt), ...add];
+  const mark = (o: Op, own: Op['own']) => { if (fresh.has(o)) o.own = own; else update.set(o.id, { ...o, own }); for (const p of partsOf(old, o.id)) update.set(p.id, { ...p, own }); };
+  const all = [...old.filter(o => !used.has(o.id) && o.stmt && !o.part), ...add];
 
   // Деньги ушли из одного банка и пришли в другой: это один и тот же перевод самому себе
   const taken = new Set<string>();
@@ -107,7 +111,7 @@ export function merge(existing: Op[], list: Statement[], profile: Pick<Profile, 
   const outs = all.filter(o => o.kind === 'out' && (o.own === 'own' || (!o.own && (free(o) || bankish(o.raw ?? ''))))).sort((a, b) => a.date.localeCompare(b.date));
   for (const i of ins) {
     if (/депозит/i.test(i.raw ?? '')) continue;
-    const pair = outs.filter(o => !taken.has(o.id) && o.source !== i.source && Math.abs(o.amount - i.amount) < 1 && !/депозит/i.test(o.raw ?? '') && (bankish(o.raw ?? '') || bankish(i.raw ?? '') || o.own === 'own' || i.own === 'own'))
+    const pair = outs.filter(o => !taken.has(o.id) && o.source !== i.source && Math.abs(fullOf(o) - i.amount) < 1 && !/депозит/i.test(o.raw ?? '') && (bankish(o.raw ?? '') || bankish(i.raw ?? '') || o.own === 'own' || i.own === 'own'))
       .map(o => ({ o, d: daysBetween(o.date, i.date) })).filter(x => x.d >= -1 && x.d <= 3).sort((a, b) => Math.abs(a.d) - Math.abs(b.d))[0]?.o;
     if (!pair) continue;
     taken.add(pair.id);
@@ -117,7 +121,7 @@ export function merge(existing: Op[], list: Statement[], profile: Pick<Profile, 
 
   // Покупка и её полный возврат гасят друг друга
   for (const r of add.filter(o => o.cat === 'refund' && !o.own)) {
-    const buy = all.filter(o => o.kind === 'out' && !o.own && !update.has(o.id) && o.source === r.source && Math.abs(o.amount - r.amount) < 1 && ruleKey(o.title) === ruleKey(r.title) && o.date <= r.date && o.date >= addDays(r.date, -60)).sort((a, b) => b.date.localeCompare(a.date))[0];
+    const buy = all.filter(o => o.kind === 'out' && !o.own && !update.has(o.id) && o.source === r.source && Math.abs(fullOf(o) - r.amount) < 1 && ruleKey(o.title) === ruleKey(r.title) && o.date <= r.date && o.date >= addDays(r.date, -60)).sort((a, b) => b.date.localeCompare(a.date))[0];
     if (buy) { mark(buy, 'refund'); r.own = 'refund'; }
   }
   return { add, update: [...update.values()], remove, infos, dup, gone, joined };

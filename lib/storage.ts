@@ -49,9 +49,13 @@ export function upgrade(d: Data): Data {
     if (Object.hasOwn(rules, ruleFor(o))) rules[ruleFor(now)] = rules[ruleFor(o)];
     return now;
   });
-  // Рестораны раньше лежали в кафе. Переносим один раз и не трогаем места, для которых человек сам выбрал кафе
-  const split = rev >= 1 ? ops : ops.map(o => (o.cat === 'cafe' && o.stmt && !Object.hasOwn(rules, ruleFor(o)) && guess(o.raw ?? o.title).cat === 'rest' ? { ...o, cat: 'rest' } : o));
-  return { ops: split, profile: { ...p, rev: 1, limits: { ...p.limits, cats: keys(p.limits.cats) }, rules } };
+  // Рестораны раньше лежали в кафе, а садака в подарках. Переносим один раз и не трогаем места, для которых человек сам выбрал категорию
+  const moved = [['cafe', 'rest'], ['gift', 'charity']].slice(rev);
+  const split = !moved.length ? ops : ops.map(o => {
+    const to = o.stmt && !Object.hasOwn(rules, ruleFor(o)) ? moved.find(([from]) => from === o.cat)?.[1] : undefined;
+    return to && guess(o.raw ?? o.title).cat === to ? { ...o, cat: to } : o;
+  });
+  return { ops: split, profile: { ...p, rev: 2, limits: { ...p.limits, cats: keys(p.limits.cats) }, rules } };
 }
 
 /** Профили на этом устройстве. Имя лежит отдельно от данных, чтобы показать его до ввода кода. */

@@ -17,7 +17,7 @@ export function unnamed(ops: Op[], rules: Record<string, string>): Unknown[] {
 function collect(ops: Op[], rules: Record<string, string>, want: (o: Op) => boolean): Unknown[] {
   const m = new Map<string, Unknown>();
   for (const o of ops) {
-    if (o.own || o.excluded || o.demo || !o.stmt || !want(o)) continue;
+    if (o.own || o.excluded || o.demo || o.part || !o.stmt || !want(o)) continue;
     const key = ruleFor(o);
     if (Object.hasOwn(rules, key)) continue;
     const u = m.get(key) ?? { key, title: o.title, raw: o.raw, kind: o.kind, ops: [], total: 0 };

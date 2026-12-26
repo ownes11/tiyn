@@ -25,6 +25,7 @@ const NAMES: Record<string, [name: string, line: string, share: number]> = {
   subs: ['Цифровой житель', 'Сериалы, музыка и сервисы живут с вами.', 0.1], study: ['Вечный студент', 'Самая надёжная покупка месяца: знания.', 0.12],
   work: ['Трудоголик', 'Даже траты у вас рабочие.', 0.08], travel: ['Путешественник', 'Чемодан стоит наготове.', 0.12],
   family: ['Опора семьи', 'Близкие знают, на кого можно положиться.', 0.15], gift: ['Щедрая душа', 'Дарить вам нравится больше, чем покупать себе.', 0.08],
+  charity: ['Большое сердце', 'Вы помогаете тем, кому это нужнее.', 0.05],
   loan: ['Укротитель кредитов', 'Платёж за платежом, и долг всё меньше.', 0.25], transfer: ['Мастер переводов', 'Ваши деньги путешествуют быстрее вас.', 0.4],
   withdraw: ['Ценитель наличных', 'Шелест купюр вам ближе, чем оплата картой.', 0.3],
 };
@@ -64,7 +65,7 @@ export function recap(all: Op[], m: string, now: string): Recap | null {
   slides.push({ id: 'total', kicker: open ? t('Пока потрачено') : t('За месяц потрачено'), big: tenge(total), lines: [versus(d), ...(cash / total >= 0.01 ? [t('Наличными: {0}', percent(cash, total))] : [])] });
   const cats = byCat(out), top = cats[0];
   slides.push({ id: 'top', cat: top[0], kicker: t('Больше всего ушло на'), big: t(cat(top[0]).name), lines: [t('{0}, это {1} всех трат', tenge(top[1]), percent(top[1], total)), ...(cats.length > 1 ? [t('Дальше: {0}', cats.slice(1, 3).map(([c, v]) => `${t(cat(c).name).toLowerCase()} ${tenge(v)}`).join(', '))] : [])] });
-  const place = groupTitles(out.filter(o => !isPerson(o) && !['transfer', 'family', 'gift', 'withdraw', 'fee', 'loan', 'gov', 'subs'].includes(o.cat))).filter(g => g.count > 1).sort((a, b) => b.count - a.count || b.total - a.total)[0];
+  const place = groupTitles(out.filter(o => !isPerson(o) && !['transfer', 'family', 'gift', 'charity', 'withdraw', 'fee', 'loan', 'gov', 'subs'].includes(o.cat))).filter(g => g.count > 1).sort((a, b) => b.count - a.count || b.total - a.total)[0];
   if (place) slides.push({ id: 'place', cat: place.cat, kicker: t('Чаще всего вы платили здесь'), big: show(place.title), lines: [`${times(place.count)}, ${tenge(place.total)}`] });
   const day = topDay(out)!, that = groupTitles(out.filter(o => o.date === day[0])).sort((a, b) => b.total - a.total);
   if (new Set(out.map(o => o.date)).size > 1) slides.push({ id: 'day', kicker: t('Самый дорогой день'), big: dayMonth(day[0]), lines: [tenge(day[1]), that.slice(0, 3).map(g => show(g.title)).join(', ')] });

@@ -15,7 +15,7 @@ import { t } from './i18n.ts';
  */
 
 /** Траты, в названии которых обычно стоит имя человека */
-const PRIVATE = new Set(['transfer', 'family', 'gift', 'debt', 'people-in', 'gift-in', 'debt-in']);
+const PRIVATE = new Set(['transfer', 'family', 'gift', 'charity', 'debt', 'people-in', 'gift-in', 'debt-in']);
 const ENDING = /^[аеёиоуыэюяәіөүұьй]?(а|у|ю|я|е|и|ы|ой|ей|ом|ем|ға|ге|қа|ке|на|не|дан|ден|тан|тен|нан|нен|ның|нің|дың|дің|тың|тің|ны|ні|ды|ді|ты|ті|мен|бен|пен)?$/;
 const stem = (s: string) => { const x = ruleKey(s); return x.length > 3 ? x.replace(/[аеиоуыэюяәіөүұьй]$/, '') : x; };
 
