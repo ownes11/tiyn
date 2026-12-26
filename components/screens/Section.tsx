@@ -10,7 +10,7 @@ import { counted } from '../../lib/stats';
 import { show } from '../../lib/report';
 import { choices, mark, relativeOf, RELATIVES, section, unmark, whoKey, type Pick, type SectionId } from '../../lib/section';
 import { t } from '../../lib/i18n';
-import type { Relative } from '../../lib/types';
+import type { Op, Relative } from '../../lib/types';
 
 const TEXT = {
   family: {
@@ -36,7 +36,9 @@ export function SectionScreen({ id }: { id: SectionId }) {
   const { now, putOps, setProfile, say } = useStore();
   const { ops, profile } = useData();
   const money = useMoney(), text = TEXT[id];
-  const [m, setM] = useState(() => lastMonth(counted(ops), now)), [open, setOpen] = useState(false), [q, setQ] = useState('');
+  const latest = (list: Op[]) => lastMonth(counted(list).filter(o => o.cat === id), now);
+  // Открываем последний месяц, где в разделе что-то есть: иначе редкие переводы выглядели бы пустой страницей
+  const [m, setM] = useState(() => latest(ops)), [open, setOpen] = useState(false), [q, setQ] = useState('');
   const [end, setEnd] = useState(m), first = useMemo(() => ops.reduce((a, o) => (o.date < a ? o.date : a), now).slice(0, 7), [ops, now]);
   const v = useMemo(() => section(ops, id, m, end), [ops, id, m, end]);
   // Столбцы сдвигаются, только когда выбранный месяц выходит за край
@@ -48,6 +50,7 @@ export function SectionScreen({ id }: { id: SectionId }) {
   const found = shown.filter(x => show(x.name).toLowerCase().includes(q.trim().toLowerCase()));
   const start = () => { setOrder(all.map(x => x.key)); setQ(''); setOpen(true); };
   const toggle = (x: Pick) => { const r = x.on ? unmark(ops, profile.rules, x.key, id) : mark(ops, profile.rules, x.key, id); putOps(r.ops); setProfile({ rules: r.rules }); };
+  const done = () => { setOpen(false); if (!v.total) { const x = latest(ops); setM(x); setEnd(x); } };
   const manual = () => {
     try { sessionStorage.setItem('tiyn:draft:new', JSON.stringify({ kind: 'out', cat: id, picked: true })); } catch { /* откроется пустая форма */ }
     go('manual');
@@ -80,14 +83,14 @@ export function SectionScreen({ id }: { id: SectionId }) {
         <Way solo to="limits" icon="target" title={t('Поставить лимит')} hint={t('Tiyn предупредит, когда раздел подойдёт к лимиту')} />
       </>}
       {id === 'work' && <p className="info"><Icon n="info" s={20} /><span>{t('Если рабочей была одна покупка, откройте её в операциях и выберите категорию «Работа».')}</span></p>}
-      <Sheet open={open} onClose={() => setOpen(false)} title={t(text.add)}>
+      <Sheet open={open} onClose={done} title={t(text.add)}>
         <p className="muted">{t(text.pick)}</p>
         {all.length > 8 && <label className="search"><Icon n="search" s={18} /><input id="sec-q" value={q} placeholder={t('Найти по названию')} aria-label={t('Найти по названию')} onChange={e => setQ(e.target.value)} /></label>}
         <div className="group">{found.slice(0, 60).map(x => (
           <div key={x.key} className="pickrow"><button className="place" role="checkbox" aria-checked={x.on} onClick={() => toggle(x)}><CatIcon id={x.cat} s={38} /><span className="grow">{show(x.name)}<small>{x.count} {plural(x.count, 'операция', 'операции', 'операций')}, {money(x.total)}{!x.on && x.cat !== 'transfer' && ', ' + t(cat(x.cat).name).toLowerCase()}</small></span><span className={x.on ? 'tick on' : 'tick'}>{x.on && <Icon n="check" s={16} />}</span></button>
             {id === 'family' && x.on && <RelativePick title={x.name} />}</div>))}
           {!found.length && <p className="muted">{t('Ничего не нашли')}</p>}</div>
-        <button className="btn" onClick={() => setOpen(false)}>{t('Готово')}</button>
+        <button className="btn" onClick={done}>{t('Готово')}</button>
       </Sheet>
     </div>
   );
