@@ -14,7 +14,7 @@ import { show } from '../../lib/report';
 import { t } from '../../lib/i18n';
 import type { Op } from '../../lib/types';
 
-const FAST = { out: ['cafe', 'food', 'transport', 'shop', 'home', 'health', 'work'], in: ['salary', 'side', 'stipend', 'people-in', 'gift-in', 'debt-in', 'refund'] };
+const FAST = { out: ['cafe', 'rest', 'food', 'transport', 'shop', 'home', 'health', 'work'], in: ['salary', 'side', 'stipend', 'people-in', 'gift-in', 'debt-in', 'refund'] };
 const DAYS = ['воскресенье', 'понедельник', 'вторник', 'среда', 'четверг', 'пятница', 'суббота'];
 const PEOPLE = [['family', 'heart', 'Семья'], ['work', 'work', 'Работа'], ['debt', 'hand', 'Қарыз'], ['gift', 'gift', 'Подарок'], ['transfer', 'swap', 'Просто перевод']] as const;
 /** Только название, без «ТОО» и кавычек: так его ищут люди */

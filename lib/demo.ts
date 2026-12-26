@@ -21,6 +21,7 @@ export function demoOps(now: string): Op[] {
     if (day === 7) add(d, 'Комиссия за перевод', 'fee', 'kaspi', 200);
     if (day === 5) add(d, 'Перевод: Мама', 'family', 'kaspi', 30000);
     if (day === 9) add(d, 'Коворкинг', 'work', 'kaspi', 15000);
+    if (day === 20) add(d, 'Ресторан Navat', 'rest', 'kaspi', 18500);
     if (day === 10) add(d, 'Зарплата', 'salary', 'halyk', 450000, 'in');
     if (day === 22) add(d, 'Подработка', 'side', 'kaspi', between(20000, 40000, 1000), 'in');
     if (work && rnd() < 0.62) add(d, 'Обед', 'cafe', 'kaspi', between(1800, 3200));

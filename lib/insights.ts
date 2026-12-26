@@ -82,7 +82,7 @@ export function unusual(all: Op[], m: string, now: string, okay: string[] = []):
 }
 
 export interface Tip { id: string; cat: string; title: string; text: string; save: number }
-const FLEX = new Set(['cafe', 'fun', 'shop', 'beauty', 'transport', 'food', 'market']);
+const FLEX = new Set(['cafe', 'rest', 'fun', 'shop', 'beauty', 'transport', 'food', 'market']);
 const DELIVERY = /^(Wolt|Glovo|Яндекс Еда|Chocofood|Uber Eats)$/;
 /** Советы строятся на ваших же цифрах: сколько стоит вернуться к своему обычному месяцу или сходить на несколько раз меньше */
 export function tips(all: Op[], m: string): Tip[] {
@@ -94,7 +94,7 @@ export function tips(all: Op[], m: string): Tip[] {
     if (!FLEX.has(c)) continue;
     const v = sum(ops), u = norm?.[c] ?? 0, n = t(cat(c).name);
     if (u && v > u * 1.15 && v - u >= 2000) res.push({ id: 'back:' + c, cat: c, save: v - u, title: t('Вернуться к своему обычному: {0}', n), text: t('В этом месяце {0}, обычно {1}.', tenge(v), tenge(u)) });
-    else if (['cafe', 'transport', 'fun'].includes(c) && ops.length >= 8 && v > total * 0.05) {
+    else if (['cafe', 'rest', 'transport', 'fun'].includes(c) && ops.length >= 8 && v > total * 0.05) {
       const less = Math.max(2, Math.round(ops.length / 4)), avg = v / ops.length;
       res.push({ id: 'less:' + c, cat: c, save: less * avg, title: t('{0}: на {1} {2} меньше', n, less, plural(less, 'раз', 'раза', 'раз')), text: t('Сейчас {0} {1} в месяц, в среднем по {2}.', ops.length, plural(ops.length, 'раз', 'раза', 'раз'), tenge(avg)) });
     }

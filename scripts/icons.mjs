@@ -9,7 +9,7 @@ const UI = {
   bulb: 'lightbulb', target: 'target', hand: 'hand-coins', gift: 'gift', chat: 'chat-circle-text', exit: 'sign-out', copy: 'copy', shield: 'shield-check', info: 'info', keys: 'calculator', back: 'backspace', skip: 'arrow-bend-double-up-right', magic: 'magic-wand', save: 'piggy-bank', pencil: 'pencil-simple', swap: 'arrows-left-right', pin: 'map-pin', out: 'arrow-square-out', shop: 'storefront', heart: 'heart', work: 'briefcase', ai: 'sparkle:regular', aiOn: 'sparkle:fill', send: 'arrow-up:bold', stop: 'stop:fill', undo: 'arrow-counter-clockwise:bold',
 };
 const CATS = {
-  food: 'basket', cafe: 'fork-knife', transport: 'car-profile', market: 'carrot', shop: 'handbag', home: 'house-line', phone: 'device-mobile', health: 'first-aid-kit', beauty: 'barbell', fun: 'film-slate', subs: 'monitor-play', study: 'graduation-cap', work: 'briefcase-metal', travel: 'airplane-tilt',
+  food: 'basket', cafe: 'fork-knife', rest: 'chef-hat', transport: 'car-profile', market: 'carrot', shop: 'handbag', home: 'house-line', phone: 'device-mobile', health: 'first-aid-kit', beauty: 'barbell', fun: 'film-slate', subs: 'monitor-play', study: 'graduation-cap', work: 'briefcase-metal', travel: 'airplane-tilt',
   transfer: 'paper-plane-tilt', family: 'heart', gift: 'gift', loan: 'credit-card', gov: 'bank', debt: 'hand-coins', fee: 'percent', withdraw: 'money-wavy', other: 'tag', coffee: 'coffee', fuel: 'gas-pump',
   salary: 'briefcase', side: 'laptop', stipend: 'student', 'people-in': 'user-plus', 'gift-in': 'gift', 'debt-in': 'hand-coins', refund: 'arrow-u-up-left', 'other-in': 'coins',
 };

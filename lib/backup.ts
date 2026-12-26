@@ -15,6 +15,7 @@ export function fromBackup(text: string): Data | null {
   const blank = blankProfile(j.profile.name.slice(0, 24), str(j.profile.phone) ? j.profile.phone.replace(/\D/g, '').slice(0, 10) : ''), p = j.profile, profile = { ...blank } as Profile & Record<string, unknown>;
   // Поле берём, только если его вид совпадает с ожидаемым
   for (const [k, v] of Object.entries(blank)) if (k !== 'name' && k !== 'phone' && k in p && Array.isArray(p[k]) === Array.isArray(v) && typeof p[k] === typeof v && p[k] !== null) (profile as Record<string, unknown>)[k] = p[k];
+  if (typeof p.rev !== 'number') profile.rev = 0;
   if (!plain(profile.limits.cats)) profile.limits = blank.limits;
   return { ops, profile };
 }

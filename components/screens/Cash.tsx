@@ -10,7 +10,7 @@ import { show } from '../../lib/report';
 import { t } from '../../lib/i18n';
 import type { Op } from '../../lib/types';
 
-const FAST = ['food', 'market', 'cafe', 'transport', 'home', 'family', 'work', 'other'];
+const FAST = ['food', 'market', 'cafe', 'rest', 'transport', 'home', 'family', 'work', 'other'];
 /** Без id — список снятий, с id — разбор одного снятия */
 export function Cash({ id }: { id: string }) {
   const { now, putOps, deleteOps, say } = useStore();

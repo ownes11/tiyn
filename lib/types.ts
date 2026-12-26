@@ -77,10 +77,12 @@ export interface Profile {
   okay: string[];
   /** Когда в последний раз сохраняли резервную копию */
   backupAt: string;
+  /** Какие разовые исправления старых данных уже сделаны */
+  rev: number;
 }
 export const blankProfile = (name: string, phone: string): Profile => ({
   name, phone, agreed: false, hideSums: false, limits: { total: 0, cats: {} }, rules: {}, family: {}, statements: [], removed: [],
-  plans: [], notPlans: [], parties: [], seen: [], off: [], rates: {}, okay: [], backupAt: '',
+  plans: [], notPlans: [], parties: [], seen: [], off: [], rates: {}, okay: [], backupAt: '', rev: 1,
 });
 
 export interface Data { profile: Profile; ops: Op[] }

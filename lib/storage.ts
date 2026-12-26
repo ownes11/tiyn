@@ -1,5 +1,5 @@
 import { blankProfile, type Data, type Lang, type Op, type Profile, type Theme } from './types.ts';
-import { ruleFor } from './categories.ts';
+import { guess, ruleFor } from './categories.ts';
 import { tidy } from './merchants.ts';
 import { isSealed, makeKey, open, pause, seal, type Key, type Sealed } from './lock.ts';
 
@@ -37,9 +37,9 @@ export const savedTheme = {
 };
 
 /** Данные, сохранённые прошлой версией, дополняем новыми полями */
-function upgrade(d: Data): Data {
+export function upgrade(d: Data): Data {
   const c = (x: string) => (x === 'clothes' ? 'shop' : x), keys = (r: Record<string, number>) => Object.fromEntries(Object.entries(r).map(([k, v]) => [c(k), v]));
-  const p = { ...blankProfile(d.profile.name, d.profile.phone), ...d.profile };
+  const p = { ...blankProfile(d.profile.name, d.profile.phone), ...d.profile }, rev = d.profile.rev ?? 0;
   // Раньше из «ТОО "JSI.KZ"» пропадало «KZ». Возвращаем название целиком, а запомненный ответ переносим на него
   const rules = Object.fromEntries(Object.entries(p.rules).map(([k, v]) => [k, c(v)])), ops = d.ops.map(o => {
     const raw = o.stmt && o.raw?.includes('KZ') ? o.raw.replace(/^(Покупка|Purchase|Возврат( покупки)?|Refund)[:\s]+/i, '') : '', title = raw && tidy(raw);
@@ -49,7 +49,9 @@ function upgrade(d: Data): Data {
     if (Object.hasOwn(rules, ruleFor(o))) rules[ruleFor(now)] = rules[ruleFor(o)];
     return now;
   });
-  return { ops, profile: { ...p, limits: { ...p.limits, cats: keys(p.limits.cats) }, rules } };
+  // Рестораны раньше лежали в кафе. Переносим один раз и не трогаем места, для которых человек сам выбрал кафе
+  const split = rev >= 1 ? ops : ops.map(o => (o.cat === 'cafe' && o.stmt && !Object.hasOwn(rules, ruleFor(o)) && guess(o.raw ?? o.title).cat === 'rest' ? { ...o, cat: 'rest' } : o));
+  return { ops: split, profile: { ...p, rev: 1, limits: { ...p.limits, cats: keys(p.limits.cats) }, rules } };
 }
 
 /** Профили на этом устройстве. Имя лежит отдельно от данных, чтобы показать его до ввода кода. */

@@ -7,7 +7,8 @@ export interface Category { id: string; name: string; color: string; words: stri
  * Шесть самых частых (продукты, кафе, переводы, транспорт, покупки, наличные) проверены попарно и для людей, которые не различают цвета */
 export const OUT: Category[] = [
   { id: 'food', name: 'Продукты', color: '#0A6DDD', words: ['продукт', 'хлеб', 'молоко', 'мясо', 'магазин', 'супермаркет', 'маркет', 'minimarket', 'market', 'supermarket', 'gastronom', 'гастроном', 'вода', 'азық'] },
-  { id: 'cafe', name: 'Кафе', color: '#DF7B0C', words: ['кафе', 'кофе', 'обед', 'ужин', 'завтрак', 'шаурма', 'донер', 'пицц', 'бургер', 'столов', 'ресторан', 'суши', 'чай', 'капучино', 'латте', 'питани', 'пекарн', 'coffee', 'cafe', 'restaur', 'burger', 'pizza', 'doner', 'sushi', 'bakery', 'kitchen', 'bistro', 'lounge', 'түскі ас'] },
+  { id: 'rest', name: 'Рестораны', color: '#7A2E4D', words: ['ресторан', 'restaur', 'restoran', 'мейрамхана', 'стейкхаус'] },
+  { id: 'cafe', name: 'Кафе', color: '#DF7B0C', words: ['кафе', 'кофе', 'обед', 'ужин', 'завтрак', 'шаурма', 'донер', 'пицц', 'бургер', 'столов', 'суши', 'чай', 'капучино', 'латте', 'питани', 'пекарн', 'coffee', 'cafe', 'burger', 'pizza', 'doner', 'sushi', 'bakery', 'kitchen', 'bistro', 'lounge', 'түскі ас'] },
   { id: 'transport', name: 'Транспорт', color: '#039DBB', words: ['такси', 'автобус', 'метро', 'бензин', 'заправк', 'азс', 'парковк', 'проезд', 'поезд', 'taxi', 'parking', 'petrol', 'зарядк', 'автомойк', 'жанармай'] },
   { id: 'market', name: 'Рынок', color: '#E4531F', words: ['базар', 'рынок', 'барахолк', 'фрукт', 'овощ', 'bazar'] },
   { id: 'shop', name: 'Покупки', color: '#C4207E', words: ['одежд', 'обувь', 'кроссовк', 'куртк', 'джинс', 'футболк', 'техник', 'electronics', 'shop', 'store', 'boutique', 'бутик', 'киім'] },

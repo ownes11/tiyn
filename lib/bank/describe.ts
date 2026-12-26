@@ -1,6 +1,6 @@
 import type { Row, Statement } from './statement.ts';
 import type { Kind, Own } from '../types.ts';
-import { merchant, tidy } from '../merchants.ts';
+import { byWords, merchant, tidy } from '../merchants.ts';
 import { guess } from '../categories.ts';
 
 export interface Described { title: string; kind: Kind; cat: string; own?: Own }
@@ -45,6 +45,6 @@ export function describe(r: Row, s: Pick<Statement, 'owner'>): Described {
     return { title: tidy(d) || (out ? 'Перевод' : 'Пополнение'), kind, cat };
   }
   const m = merchant(d);
-  if (out) return { title: m?.title ?? (tidy(d) || 'Покупка'), kind, cat: m?.cat ?? r.bankCat ?? guess(tidy(d)).cat };
+  if (out) return { title: m?.title ?? (tidy(d) || 'Покупка'), kind, cat: m?.cat ?? (r.bankCat === 'cafe' && byWords(d) === 'rest' ? 'rest' : r.bankCat) ?? guess(tidy(d)).cat };
   return { title: m?.title ?? (tidy(d) || 'Поступление'), kind, cat: 'other-in' };
 }
