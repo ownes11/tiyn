@@ -10,7 +10,7 @@ const UI = {
 };
 const CATS = {
   food: 'basket', cafe: 'fork-knife', transport: 'car-profile', market: 'carrot', shop: 'handbag', home: 'house-line', phone: 'device-mobile', health: 'first-aid-kit', beauty: 'barbell', fun: 'film-slate', subs: 'monitor-play', study: 'graduation-cap', work: 'briefcase-metal', travel: 'airplane-tilt',
-  transfer: 'paper-plane-tilt', family: 'heart', gift: 'gift', loan: 'credit-card', gov: 'bank', debt: 'hand-coins', fee: 'percent', withdraw: 'money-wavy', other: 'tag',
+  transfer: 'paper-plane-tilt', family: 'heart', gift: 'gift', loan: 'credit-card', gov: 'bank', debt: 'hand-coins', fee: 'percent', withdraw: 'money-wavy', other: 'tag', coffee: 'coffee', fuel: 'gas-pump',
   salary: 'briefcase', side: 'laptop', stipend: 'student', 'people-in': 'user-plus', 'gift-in': 'gift', 'debt-in': 'hand-coins', refund: 'arrow-u-up-left', 'other-in': 'coins',
 };
 const read = (spec, base = 'regular') => {

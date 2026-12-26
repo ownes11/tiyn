@@ -16,7 +16,7 @@ export async function vendor(name: string): Promise<ArrayBuffer> {
 
 let downloads: Promise<Downloads | null> | null = null;
 export const canSave = async () => !PREVIEW || !!(await (downloads ??= (host()?.use('downloads') as Promise<Downloads | null> | undefined) ?? Promise.resolve(null)));
-export async function saveFile(name: string, text: string, type: string): Promise<boolean> {
+export async function saveFile(name: string, text: string | Blob, type: string): Promise<boolean> {
   if (PREVIEW) {
     const d = (await canSave()) && (await downloads);
     if (!d) return false;

@@ -1,15 +1,17 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { useData, useStore } from '../store';
-import { go, Icon, Me, openOps, OpRow, Pace, Rank, Roll, Stars, useBadges, useMask, useMoney, Way } from '../ui';
-import { addMonths, dayShort, monthLabel, monthName, monthOf } from '../../lib/dates';
+import { go, Icon, Me, openOps, Pace, Rank, Roll, Stars, useBadges, useMask, useMoney, Way } from '../ui';
+import { addMonths, monthLabel, monthName, monthOf } from '../../lib/dates';
 import { allowance, byCat, bySource, counted, delta, inMonth, sum } from '../../lib/stats';
 import { cat, SOURCES } from '../../lib/categories';
 import { clarity } from '../../lib/review';
 import { lastMonth, pace, unusual } from '../../lib/insights';
+import { recap } from '../../lib/recap';
 import { versus } from '../../lib/report';
 import { plural } from '../../lib/format';
 import { demoLimits, demoOps } from '../../lib/demo';
+import { RecapCard } from './Recap';
 import { t } from '../../lib/i18n';
 
 export function useDemo() {
@@ -34,6 +36,8 @@ export function Home() {
   const clear = useMemo(() => clarity(ops, profile.rules, m), [ops, profile.rules, m]);
   const odd = useMemo(() => unusual(ops, m, now, profile.okay), [ops, m, now, profile.okay]);
   const line = useMemo(() => pace(ops, m, now), [ops, m, now]);
+
+  const wrap = useMemo(() => recap(ops, m, now), [ops, m, now]);
 
   const [from] = useState(greeted ? undefined : 0);
   useEffect(() => { if (ops.length) greeted = true; }, [ops.length]);
@@ -65,7 +69,6 @@ export function Home() {
   const list = inMonth(counted(ops), m), d = delta(ops, m, now), src = bySource(list), income = sum(list, 'in'), al = allowance(ops, lim, now);
   const cats = byCat(list), top = cats.slice(0, 5);
   const pct = lim.total ? Math.round((d.cur / lim.total) * 100) : 0;
-  const latest = inMonth(ops, m).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt).slice(0, 5);
   const banks = (['kaspi', 'halyk', 'cash'] as const).filter(s => src[s] > 0);
 
   return (
@@ -91,6 +94,8 @@ export function Home() {
         {([['upload', 'file', 'Выписка'], ['receipt', 'qr', 'Чек'], ['add', 'cash', 'Наличные'], ['limits', 'target', 'Лимиты']] as const).map(([to, icon, name]) => <a key={to} href={'#' + to}><span><Icon n={icon} s={26} /></span>{t(name)}</a>)}
       </nav>
 
+      {wrap && <RecapCard r={wrap} />}
+
       <div className="cols">
         <div className="aside">
           {list.length > 0 && <Way main to={'report-' + m} icon="bars" title={t('Полный разбор месяца')} hint={t('Главное, нетипичные траты и где сэкономить')} />}
@@ -112,11 +117,6 @@ export function Home() {
             {top.map(([c, v]) => <Rank key={c} id={c} title={t(cat(c).name)} sum={money(v)} part={v / top[0][1]} hint={`${Math.max(1, Math.round((v / d.cur) * 100))}%`} onClick={() => openOps({ cat: c, month: m })} />)}
             {cats.length > 5 && <small style={{ paddingTop: 6 }}>{t('И ещё {0} {1} на {2}', cats.length - 5, plural(cats.length - 5, 'категория', 'категории', 'категорий'), money(cats.slice(5).reduce((s, x) => s + x[1], 0)))}</small>}
           </section>}
-          <section className="card">
-            <div className="row"><h2>{cur ? t('Последние операции') : t('Операции в конце месяца')}</h2><a className="link" href="#ops">{t('Все')}</a></div>
-            {latest.map(o => <OpRow key={o.id} op={o} meta={dayShort(o.date, now)} />)}
-            {!latest.length && <p className="muted">{t('В этом месяце операций ещё нет.')}</p>}
-          </section>
         </div>
       </div>
     </div>
