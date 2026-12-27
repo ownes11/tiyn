@@ -5,7 +5,7 @@ import { THEME_SCRIPT } from '../lib/theme.ts';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 const r = await build({ entryPoints: ['scripts/preview.tsx'], bundle: true, minify: true, write: false, format: 'iife', target: 'es2022', jsx: 'automatic', charset: 'utf8',
   logOverride: { 'empty-import-meta': 'silent' }, external: ['module', 'fs', 'path', 'crypto'],
-  define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_PREVIEW': '"1"', 'process.env.NEXT_PUBLIC_BASE': '""' } });
+  define: { 'process.env.NODE_ENV': '"production"', 'process.env.NEXT_PUBLIC_PREVIEW': '"1"', 'process.env.NEXT_PUBLIC_BASE': '""', 'process.env.NEXT_PUBLIC_ASK_URL': '""', 'process.env.NEXT_PUBLIC_GOOGLE_ID': '""' } });
 // В браузере нет process: одна забытая переменная оставляет пустую страницу
 const forgotten = r.outputFiles[0].text.match(/process\.env\.(NEXT_PUBLIC|SITE)_\w+/);
 if (forgotten) throw new Error('Добавьте в define: ' + forgotten[0]);

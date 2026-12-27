@@ -1,0 +1,5 @@
+project_id = "tiyn"
+
+# Вход проверяет сама функция, поэтому проверку токенов Supabase выключаем
+[functions.ask]
+verify_jwt = false

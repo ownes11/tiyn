@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { free } from '../lib/free.ts';
+import { refs, unseen } from '../lib/ai.ts';
+import { marked, OFF } from '../supabase/functions/ask/rules.ts';
+import { setLang } from '../lib/i18n.ts';
+import { op } from './helpers.ts';
+
+const NOW = '2026-12-20';
+const ops = [
+  op('2026-12-02', 3000, { title: 'Кофейня', cat: 'cafe', source: 'kaspi' }), op('2026-12-12', 5000, { title: 'IP Venerdi', cat: 'cafe', source: 'halyk' }),
+  op('2026-11-05', 7000, { title: 'Кофейня', cat: 'cafe', source: 'kaspi' }), op('2026-12-03', 20000, { title: 'Magnum', cat: 'food', source: 'kaspi' }), op('2026-12-04', 15000, { title: 'Ресторан Navat', cat: 'rest', source: 'kaspi' }),
+  op('2026-12-05', 40000, { title: 'Перевод: Мама', cat: 'transfer', source: 'kaspi' }), op('2026-06-05', 10000, { title: 'Перевод: Мама', cat: 'transfer', source: 'kaspi' }), op('2026-12-06', 2000, { title: 'Перевод: Ержан К.', cat: 'transfer', source: 'kaspi' }),
+  op('2026-12-01', 300000, { kind: 'in', title: 'Зарплата', cat: 'salary', source: 'kaspi' }), op('2025-12-10', 900, { title: 'Кофейня', cat: 'cafe', source: 'kaspi' }),
+];
+const say = (q: string) => free(q, ops, NOW)?.text.replace(/\u00a0/g, ' ') ?? null;
+
+test('простые вопросы Tiyn считает сам', () => {
+  assert.match(say('Сколько ушло на кафе в этом месяце?')!, /Кафе, Декабрь 2026: 8 000 ₸/);
+  assert.match(say('сколько я потратил на кафе в ноябре')!, /Ноябрь 2026: 7 000 ₸/);
+  assert.match(say('Сколько потратила на кафе и рестораны в декабре?')!, /: 23 000 ₸/);
+  assert.match(say('сколько ушло на кафе в декабре 2025')!, /Декабрь 2025: 900 ₸/);
+  assert.match(say('Сколько я перевёл маме в этом году?')!, /Мама, 2026: 50 000 ₸/);
+  assert.match(say('сколько перевел Ержану')!, /Ержан К\..*: 2 000 ₸/);
+  assert.match(say('Сколько раз я был в кофейне?') ?? 'null', /null/); // «был» непонятно, лучше отдать ИИ
+  assert.match(say('сколько раз магнум в декабре')!, /1 операция на 20 000 ₸/);
+  assert.match(say('Сколько потратил с каспи в декабре?')!, /Kaspi, Декабрь 2026: 80 000 ₸/);
+  assert.match(say('Сколько пришло в этом году?')!, /Доходы, 2026: 300 000 ₸/);
+  assert.match(say('какая зарплата в декабре')!, /300 000 ₸/);
+  assert.match(say('Самая большая трата в этом месяце')!, /самая крупная операция 40 000 ₸/);
+  assert.match(say('На что уходит больше всего?')!, /Больше всего ушло сюда/);
+  assert.match(say('Сколько ушло на продукты в прошлом месяце')!, /операций не нашлось/);
+  const f = free('сколько ушло на кафе в ноябре', ops, NOW)!;
+  assert.deepEqual(f.open, { from: '2026-11-01', to: '2026-11-30', cat: 'cafe' });
+});
+test('всё, что понятно не до конца, уходит ИИ', () => {
+  for (const q of ['На чём я могу сэкономить?', 'Почему расходы выросли?', 'Почему в декабре ушло больше на кафе?', 'Хватит ли денег до конца месяца?', 'Можно купить телефон за 250 000 ₸?', 'Сколько денег у меня?', 'сколько ушло на кафе в ноябре и декабре', 'сколько ушло на всё кроме кафе', 'сколько не ушло на кафе',
+    'сколько ушло на кафе до 15 декабря', 'сколько в среднем ушло на кафе', 'сколько потратил и сколько получил', 'сколько стоит кофе', 'Кто президент?', 'привет', '', 'сколько ушло на Айгуль', 'сколько ушло на кафе маме']) assert.equal(say(q), null, q);
+  assert.equal(free('сколько ушло на кафе', [], NOW), null);
+});
+test('казахские вопросы', () => {
+  setLang('kk');
+  try { assert.match(say('Осы айда кафеге қанша кетті?')!, /8 000 ₸/); assert.match(say('Биыл қанша түсті?')!, /300 000 ₸/); assert.match(say('Мамаға биыл қанша жібердім?')!, /50 000 ₸/); assert.ok(say('Өткен айда ең үлкен шығын қандай?')); } finally { setLang('ru'); }
+});
+test('служебные метки ответа не попадают на экран', () => {
+  assert.deepEqual(refs('Больше всего ушло на еду.\n[[3, 12]]'), { text: 'Больше всего ушло на еду.', nums: [3, 12] });
+  assert.equal(refs('Итого 5 ₸.\n[[3, 1').text, 'Итого 5 ₸.');
+  assert.equal(refs('Получал [P1').text, 'Получал [P1');
+  assert.deepEqual(unseen('Было 12 500 ₸, стало 13 000 ₸, разница 500 ₸', '12500 13000'), ['500']);
+  assert.deepEqual(marked(OFF + ' Я отвечаю только по тратам.'), { off: true, text: 'Я отвечаю только по тратам.' });
+  assert.deepEqual(marked('[НЕ П'), { off: false, text: '' });
+  assert.deepEqual(marked('[P1] получил больше'), { off: false, text: '[P1] получил больше' });
+});

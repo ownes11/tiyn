@@ -7,6 +7,7 @@ import { setLang, t } from '../lib/i18n';
 import { applyTheme } from '../lib/theme';
 import { recognize, strangers } from '../lib/firms';
 import { loadRegister } from '../lib/register';
+import { leave } from '../lib/cloud';
 import { forget } from './talk';
 
 interface Toast { text: string; undo?: () => void; label?: string }
@@ -148,7 +149,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       put({ ops: d.ops, profile: { ...d.profile, name: d.profile.name || was.profile.name, phone: was.profile.phone, agreed: true } });
       return () => put(was);
     },
-    logout() { session.set(null); repo.current = null; setLocked(null); setHasPin(false); show(null); },
+    logout() { leave(); session.set(null); repo.current = null; setLocked(null); setHasPin(false); show(null); },
     setProfile(p) {
       const d = latest.current;
       if (!d) return;
@@ -179,6 +180,7 @@ export function StoreProvider({ children }: { children: ReactNode }) {
       return () => { store.putOps(ops); store.setProfile({ removed: before }); };
     },
     async wipe() {
+      leave();
       try { await repo.current?.clear(); } catch { say(t('Не удалось удалить данные. Попробуйте ещё раз.')); return; }
       session.set(null); repo.current = null; setLocked(null); setHasPin(false); show(null);
     },
