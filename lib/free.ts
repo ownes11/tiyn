@@ -7,10 +7,12 @@ import { lastMonth } from './insights.ts';
 import { ending, stem } from './ai.ts';
 import { plural, tenge } from './format.ts';
 import { show } from './report.ts';
+import { inTopic, topicOf, type Topic } from './topics.ts';
 import { t } from './i18n.ts';
 
 /*
  * Простые вопросы Tiyn считает сам: «сколько ушло на кафе в декабре», «сколько перевёл маме в этом году».
+ * Слова уже категории («такси», «бензин») описаны в topics.ts.
  * Правило строгое: в вопросе должно быть понятно каждое слово. Хоть одно неизвестное, и вопрос сложный, на него ответит ИИ.
  * Лучше лишний раз отдать вопрос ИИ, чем уверенно ответить не на то.
  */
@@ -86,21 +88,24 @@ export function free(question: string, all: Op[], now: string): Free | null {
   if (ry) rest = rest.replace(ry[0], ' ');
 
   let spend = false, get = false, max = false, count = / сколько раз | неше рет | қанша рет /u.test(rest), src: Source | undefined;
-  const cats = new Set<string>(), titles: string[] = [], ops = counted(all);
+  const cats = new Set<string>(), topics = new Set<Topic>(), titles: string[] = [], ops = counted(all);
   const vocab = new Set(ops.flatMap(o => words(o.title.replace(/^Перевод: /, ''))));
   const tome = TOME.test(rest);
+  rest = rest.replace(/ (доставк\p{L}) еды /u, ' $1 ');
   let after = false; // предыдущее слово было именем
   for (const x of rest.split(' ').filter(Boolean)) {
     const name = after; after = false;
     // «Алишер А»: буква после имени это начало фамилии
     if (name && x.length === 1 && vocab.has(x)) { titles.push(x); after = true; continue; }
-    const mi = MONTHS.findIndex(r => r.test(x)), c = CATS.find(r => r[1].test(x)), s = SRC.find(r => r[1].test(x));
+    const mi = MONTHS.findIndex(r => r.test(x)), c = CATS.find(r => r[1].test(x)), s = SRC.find(r => r[1].test(x)), theme = topicOf(x);
     if (mi >= 0) {
       const mm = String(mi + 1).padStart(2, '0'), yy = ry?.[1] ?? (`${y}-${mm}` > m ? last : y);
       if (!put(`${yy}-${mm}-01`, lastDay(`${yy}-${mm}`), monthLabel(`${yy}-${mm}`))) return null;
     } else if (SPEND.test(x)) { if (tome) get = true; else spend = true; } else if (GET.test(x)) get = true; else if (MAX.test(x)) max = true;
     else if (s) { if (src) return null; src = s[0]; }
     else if (c) cats.add(c[0]);
+    // Тему проверяем раньше названий: иначе «такси» нашло бы только записи «Такси», но не «Яндекс Go»
+    else if (theme) topics.add(theme);
     else if (NOISE.test(x)) continue;
     else if ([...vocab].some(v => same(v, x))) { titles.push(x); after = true; }
     else return null;
@@ -108,28 +113,32 @@ export function free(question: string, all: Op[], now: string): Free | null {
   if (ry && !from) put(ry[1] + '-01-01', ry[1] + '-12-31', ry[1]);
   if (/ неше /.test(rest) && !count) return null;
   const inc = [...cats].some(c => c === 'salary' || c === 'stipend');
-  if ((spend && get) || (inc && (spend || cats.size > 1)) || (titles.length && cats.size)) return null;
-  if (!spend && !get && !max && !count && !titles.length && !cats.size) return null;
+  if ((spend && get) || (inc && (spend || cats.size > 1)) || (titles.length && cats.size) || (topics.size && (get || titles.length || cats.size))) return null;
+  if (!spend && !get && !max && !count && !titles.length && !cats.size && !topics.size) return null;
   if (!max && !/(^| )(сколько|скока|қанша|неше|какая|какие|қандай|покажи|посчитай|расходы|траты|доходы)( |$)/u.test(text)) return null;
   // «Самая большая» спрашивает одну трату, а «сколько раз» её не касается
   if (max && (count || get)) return null;
 
   const kind = get || inc ? 'in' : 'out';
   if (!from) { const mm = lastMonth(ops, now); put(mm + '-01', lastDay(mm), monthLabel(mm)); }
-  const fits = (o: Op) => o.kind === kind && (!src || o.source === src) && (!cats.size || cats.has(cat(o.cat).id)) && titles.every(x => words(o.title.replace(/^Перевод: /, '')).some(v => same(v, x)));
+  const fits = (o: Op) => o.kind === kind && (!src || o.source === src) && (!cats.size || cats.has(cat(o.cat).id)) && (!topics.size || [...topics].some(x => inTopic(o, x))) && titles.every(x => words(o.title.replace(/^Перевод: /, '')).some(v => same(v, x)));
   const mine = ops.filter(fits);
   const list = mine.filter(o => o.date >= from && o.date <= to), total = sum(list, kind), big = [...list].sort((a, b) => b.amount - a.amount);
   // Несколько людей или мест подходят под одно слово: пусть человек увидит, кого посчитали
-  const names = [...new Set((list.length ? list : mine).filter(() => titles.length).map(o => show(o.title)))];
+  const names = [...new Set((list.length ? list : mine).filter(() => titles.length || topics.size).map(o => show(o.title)))];
   if (titles.length && !mine.length) return null;
-  const what = [names.length ? names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '') : [...cats].map(c => t(cat(c).name)).join(', ') || (kind === 'in' ? t('Доходы') : t('Расходы')), src ? t(SOURCES[src]) : '', label].filter(Boolean).join(', ');
-  const open = { from: from < '2001' ? '' : from, to: from < '2001' ? '' : to, ...(src ? { src } : {}), ...(cats.size === 1 ? { cat: [...cats][0] } : {}), ...(titles.length ? { q: names.length === 1 ? names[0].replace(/^[^:]+: /, '') : titles[0] } : {}) };
-  if (!list.length) return { text: t('{0}: операций не нашлось.', what), rows: [], note: to >= now ? t('Если выписка за это время не загружена, Tiyn о ней не знает.') : undefined };
+  const theme = [...topics].map(x => t(x.name)).join(', ');
+  // Тема названа словом человека, а в скобках места, которые в неё попали: сразу видно, что именно посчитано
+  const listed = names.slice(0, 3).join(', ') + (names.length > 3 ? '…' : '');
+  const what = [theme ? theme + (list.length && names.some(n => n !== theme) ? ` (${listed})` : '') : names.length ? listed : [...cats].map(c => t(cat(c).name)).join(', ') || (kind === 'in' ? t('Доходы') : t('Расходы')), src ? t(SOURCES[src]) : '', label].filter(Boolean).join(', ');
+  const places = topics.size > 0 && names.length !== 1; // несколько мест одним поиском не открыть, кнопку не показываем
+  const open = places ? undefined : { from: from < '2001' ? '' : from, to: from < '2001' ? '' : to, ...(src ? { src } : {}), ...(cats.size === 1 ? { cat: [...cats][0] } : {}), ...(titles.length || topics.size ? { q: names.length === 1 ? names[0].replace(/^[^:]+: /, '') : titles[0] } : {}) };
+  if (!list.length) return { text: t('{0}: операций не нашлось.', what), rows: [], note: topics.size ? t('Tiyn узнаёт такие траты по названию места. Если платили переводом человеку, он их не увидит.') : to >= now ? t('Если выписка за это время не загружена, Tiyn о ней не знает.') : undefined };
   const n = `${list.length} ${plural(list.length, 'операция', 'операции', 'операций')}`;
   const top = (l: Op[]) => l.slice(0, 3).map(o => [show(o.title), dayMonth(o.date), tenge(o.amount)] as [string, string, string]);
   if (max) return { text: t('{0}: самая крупная операция {1}.', what, tenge(big[0].amount)), rows: top(big), open };
   const head = count ? t('{0}: {1} на {2}.', what, n, tenge(total)) : t('{0}: {1}. Всего {2}.', what, tenge(total), n);
-  const rows = !cats.size && !titles.length ? byCat(list, kind).slice(0, 4).map(([c, v]) => [t(cat(c).name), t('{0}%', Math.round((v / total) * 100)), tenge(v)] as [string, string, string]) : list.length > 1 ? top(big) : [];
+  const rows = !cats.size && !titles.length && !topics.size ? byCat(list, kind).slice(0, 4).map(([c, v]) => [t(cat(c).name), t('{0}%', Math.round((v / total) * 100)), tenge(v)] as [string, string, string]) : list.length > 1 ? top(big) : [];
   // Для целого месяца сразу видно, больше это обычного или меньше
   const was = from.endsWith('-01') && to === lastDay(monthOf(from)) && to < now ? addMonths(monthOf(from), -1) : '', old = was ? sum(mine.filter(o => monthOf(o.date) === was), kind) : 0;
   return { text: head, rows, open, note: old ? t('{0}: {1}.', monthLabel(was), tenge(old)) : undefined };
