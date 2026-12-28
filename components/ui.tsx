@@ -34,9 +34,9 @@ export const CatIcon = ({ id, s = 44, src }: { id: string; s?: number; src?: Op[
     {src && <i className={'src ' + src} aria-hidden="true">{LETTER[src]}</i>}
   </span>
 );
-/** Знак ₸: золотая черта над белой буквой, как солнце над горизонтом */
+/** Монетка со знаком ₸: золотая черта над белой буквой, как солнце над горизонтом */
 export const Logo = ({ s = 36 }: { s?: number }) => (
-  <svg width={s} height={s} viewBox="0 0 48 48" aria-hidden="true"><rect width="48" height="48" rx="15" fill="#2747E6" /><rect x="11" y="11.5" width="26" height="5.6" rx="2.8" fill="#FFC955" /><path d="M13.8 20.6h20.4a2.8 2.8 0 0 1 0 5.6h-7.4v9.6a2.8 2.8 0 0 1-5.6 0v-9.6h-7.4a2.8 2.8 0 0 1 0-5.6z" fill="#fff" /></svg>
+  <svg width={s} height={s} viewBox="56 56 400 400" aria-hidden="true"><path d="M72 243v26a184 184 0 0 0 368 0v-26z" fill="#182C9E" /><circle cx="256" cy="243" r="184" fill="#4A67F5" /><circle cx="256" cy="243" r="158" fill="#2747E8" /><g transform="translate(256 243) scale(.76) translate(-256 -267)"><rect x="117" y="123" width="278" height="59.5" rx="29.75" fill="#FFC857" /><path d="M146.75 220h218.5a29.75 29.75 0 0 1 0 59.5H286v102a30 30 0 0 1-60 0v-102h-79.25a29.75 29.75 0 0 1 0-59.5z" fill="#fff" /></g></svg>
 );
 /** Звёзды стоят на одних и тех же местах, поэтому сервер и браузер рисуют одинаково */
 const STARS = Array.from({ length: 64 }, (_, i) => {
