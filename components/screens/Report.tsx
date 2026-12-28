@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useMemo, useState } from 'react';
 import { useData, useStore } from '../store';
-import { Blank, CatIcon, Chips, go, Head, Icon, openOps, OpRow, Rank, useMask, useMoney } from '../ui';
+import { Blank, CatIcon, Chips, go, Head, Icon, openOps, OpRow, Rank, useMask, useMoney, Way } from '../ui';
 import { cat, personOf, SOURCES } from '../../lib/categories';
 import { addMonths, dayMonth, monthLabel, monthOf, parse, span } from '../../lib/dates';
 import { asText, report, show, versus, type Report } from '../../lib/report';
@@ -74,6 +74,7 @@ function Summary({ r, m }: P) {
           {r.tips.length > 0 && <section className="card"><h2>{t('Где можно сэкономить')}</h2>
             {r.tips.map(x => <div className="noteline" key={x.id}><CatIcon id={x.cat} s={38} /><span className="grow"><b>{x.title}</b><small>{mask(x.text)}</small></span><b className="sum in">{money(x.save)}</b></div>)}
             <p className="note">{t('Вместе это до {0} в месяц.', money(month))}</p></section>}
+          {r.total > 0 && <Way solo to={'recap-' + m} icon="magic" title={t('Итоги месяца')} />}
         </div>
       </div>
       <div className="two"><button className="btn ghost" onClick={copy}><Icon n="copy" s={20} />{t('Скопировать')}</button>{csv ? <button className="btn ghost" onClick={save}><Icon n="download" s={20} />{t('Таблица CSV')}</button> : <button className="btn ghost" onClick={() => openOps({ month: m })}>{t('Все операции')}</button>}</div>

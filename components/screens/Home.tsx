@@ -7,11 +7,9 @@ import { allowance, byCat, bySource, counted, delta, inMonth, sum } from '../../
 import { cat, SOURCES } from '../../lib/categories';
 import { clarity } from '../../lib/review';
 import { lastMonth, pace, unusual } from '../../lib/insights';
-import { recap } from '../../lib/recap';
 import { versus } from '../../lib/report';
 import { plural } from '../../lib/format';
 import { demoLimits, demoOps } from '../../lib/demo';
-import { RecapCard } from './Recap';
 import { t } from '../../lib/i18n';
 
 export function useDemo() {
@@ -36,8 +34,6 @@ export function Home() {
   const clear = useMemo(() => clarity(ops, profile.rules, m), [ops, profile.rules, m]);
   const odd = useMemo(() => unusual(ops, m, now, profile.okay), [ops, m, now, profile.okay]);
   const line = useMemo(() => pace(ops, m, now), [ops, m, now]);
-
-  const wrap = useMemo(() => recap(ops, m, now), [ops, m, now]);
 
   const [from] = useState(greeted ? undefined : 0);
   useEffect(() => { if (ops.length) greeted = true; }, [ops.length]);
@@ -91,25 +87,22 @@ export function Home() {
       </section>
 
       <nav className="quick" aria-label={t('Быстрые действия')}>
-        {([['upload', 'file', 'Выписка'], ['receipt', 'qr', 'Чек'], ['add', 'cash', 'Наличные'], ['limits', 'target', 'Лимиты']] as const).map(([to, icon, name]) => <a key={to} href={'#' + to}><span><Icon n={icon} s={26} /></span>{t(name)}</a>)}
+        {([['upload', 'file', 'Выписка'], ['receipt', 'qr', 'Чек'], ['add', 'cash', 'Наличные']] as const).map(([to, icon, name]) => <a key={to} href={'#' + to}><span><Icon n={icon} s={26} /></span>{t(name)}</a>)}
       </nav>
 
-      {wrap && <RecapCard r={wrap} />}
-
-      <div className="cols">
+      <div className="cols homecols">
         <div className="aside">
-          {list.length > 0 && <Way main to={'report-' + m} icon="bars" title={t('Полный разбор месяца')} hint={t('Главное, нетипичные траты и где сэкономить')} />}
-          {sort > 0 && clear.dark > 0 && <a className="card clear" href="#review"><span className="row"><span><b>{t('Понятно, на что ушло')}</b></span><strong>{clear.pct}%</strong></span><span className="track"><i style={{ width: clear.pct + '%' }} /></span>
-            <span className="row"><small>{t('Tiyn не узнал: {0}. Ответьте на несколько вопросов.', money(clear.dark))}</small><Icon n="right" s={16} /></span></a>}
-          {odd.length > 0 && <a className="alert" href={'#report-' + m}><span className="round"><Icon n="warn" s={22} /></span><span className="grow"><b>{mask(odd[0].title)}</b><small>{odd.length > 1 ? t('И ещё нетипичных трат: {0}', odd.length - 1) : mask(odd[0].text)}</small></span><Icon n="right" s={16} /></a>}
-          {!lim.total ? cur && <Way solo to="limits" icon="target" title={t('Задать лимит')} hint={t('Tiyn посчитает, сколько можно тратить в день')} />
-            : <a className="card stack" style={{ gap: 8 }} href="#limits"><span className="row"><small>{cur ? (al!.today >= 0 ? t('Можно потратить сегодня') : t('Сегодня перерасход')) : t('Итог месяца')}</small><small>{t('Лимит')} {pct}%</small></span>
+          <section className="card budget">
+            <div className="row"><h2>{t('Бюджет')}</h2>{lim.total > 0 && <a className="link" href="#limits">{t('Лимиты')}</a>}</div>
+            {lim.total > 0 ? <div className="stack" style={{ gap: 8 }}><span className="row"><small>{cur ? (al!.today >= 0 ? t('Можно потратить сегодня') : t('Сегодня перерасход')) : t('Итог месяца')}</small><small>{t('Лимит')} {pct}%</small></span>
               <b className={'big ' + ((cur ? al!.today >= 0 : pct <= 100) ? 'in' : 'err')}>{cur ? money(Math.abs(al!.today)) : pct <= 100 ? t('В лимите') : t('Лимит превышен')}</b>
-              <span className={pct > 100 ? 'track over' : pct >= 80 ? 'track gold' : 'track'}><i style={{ width: Math.min(100, pct) + '%' }} /></span></a>}
-          <div className="two">
-            <div className="card tile"><small>{t('Доходы')}</small><b className="in">{money(income)}</b></div>
-            <div className="card tile"><small>{income >= d.cur ? t('Осталось') : t('Больше дохода на')}</small><b>{money(Math.abs(income - d.cur))}</b></div>
-          </div>
+              <span className={pct > 100 ? 'track over' : pct >= 80 ? 'track gold' : 'track'}><i style={{ width: Math.min(100, pct) + '%' }} /></span></div>
+              : cur && <Way to="limits" icon="target" title={t('Задать лимит')} hint={t('Tiyn посчитает, сколько можно тратить в день')} />}
+            <div className="two">
+              <div><small>{t('Доходы')}</small><b className="in">{money(income)}</b></div>
+              <div><small>{income >= d.cur ? t('Осталось') : t('Больше дохода на')}</small><b>{money(Math.abs(income - d.cur))}</b></div>
+            </div>
+          </section>
         </div>
         <div>
           {top.length > 0 && <section className="card">
@@ -118,6 +111,13 @@ export function Home() {
             {cats.length > 5 && <small style={{ paddingTop: 6 }}>{t('И ещё {0} {1} на {2}', cats.length - 5, plural(cats.length - 5, 'категория', 'категории', 'категорий'), money(cats.slice(5).reduce((s, x) => s + x[1], 0)))}</small>}
           </section>}
         </div>
+        {list.length > 0 && <div className="aside">
+          <div className="group">
+            <Way to={'report-' + m} icon="bars" title={t('Полный разбор месяца')} hint={t('Главное, нетипичные траты и где сэкономить')} />
+            {odd.length > 0 && <Way to={'report-' + m} icon="warn" tone="y" title={mask(odd[0].title)} hint={odd.length > 1 ? t('И ещё нетипичных трат: {0}', odd.length - 1) : mask(odd[0].text)} />}
+            {sort > 0 && clear.dark > 0 && <Way to="review" icon="magic" title={t('Понятно, на что ушло') + ': ' + clear.pct + '%'} hint={t('Tiyn не узнал: {0}. Ответьте на несколько вопросов.', money(clear.dark))} />}
+          </div>
+        </div>}
       </div>
     </div>
   );

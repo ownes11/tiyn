@@ -5,7 +5,7 @@ import { back, Blank, go, Head, Icon, Stars, useMask } from '../ui';
 import { CATS, UI } from '../icons';
 import { cat } from '../../lib/categories';
 import { monthLabel } from '../../lib/dates';
-import { recap, type Badge, type Recap } from '../../lib/recap';
+import { recap, type Badge } from '../../lib/recap';
 import { saveFile } from '../../lib/platform';
 import { t } from '../../lib/i18n';
 
@@ -14,15 +14,6 @@ const colorOf = (id?: string, fallback = GOLD) => (id && id !== 'other' ? cat(id
 /** Планета со значком: цвет берёт у категории */
 function Orb({ id, pic, icon = 'magic', color, s }: { id?: string; pic?: string; icon?: string; color?: string; s: number }) {
   return <span className="globe" style={{ '--c': color ?? colorOf(id) } as React.CSSProperties} aria-hidden="true">{id && id !== 'other' ? <svg width={s} height={s} viewBox="0 0 256 256" fill="currentColor"><path d={CATS[pic ?? cat(id).id]} /></svg> : <Icon n={icon} s={s} />}</span>;
-}
-
-/** Карточка на главной: звание месяца */
-export function RecapCard({ r }: { r: Recap }) {
-  const mask = useMask(), b = r.badge;
-  return (
-    <a className="recapcard" href={'#recap-' + r.month} style={{ '--c': colorOf(b.cat) } as React.CSSProperties}><Stars /><Orb id={b.cat} pic={b.pic} s={36} />
-      <span className="grow"><small>{r.open ? t('Ваше звание на сегодня') : t('Ваше звание')}</small><b>{b.name}</b><small>{mask(b.fact)}</small><span className="see">{t('Смотреть итоги месяца')}<Icon n="right" s={14} /></span></span></a>
-  );
 }
 
 export function RecapScreen({ month }: { month: string }) {
