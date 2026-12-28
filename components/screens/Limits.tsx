@@ -21,12 +21,15 @@ export function LimitsScreen() {
   const list = inMonth(counted(ops), monthOf(now)), spent = sum(list), by = byKey(list, o => o.cat) as Record<string, number>;
   const hint = useMemo(() => suggestLimits(ops, now), [ops, now]), norm = useMemo(() => usual(ops, monthOf(now)) ?? {}, [ops, now]);
   const al = allowance(ops, lim, now), title = t('Лимиты: {0}', monthName(monthOf(now)).toLowerCase());
-  const save = (l: Limits) => { const before = lim; setProfile({ limits: { total: l.total, cats: Object.fromEntries(Object.entries(l.cats).filter(x => x[1] > 0)) } }); setEdit(null); say(t('Лимиты сохранены'), empty ? undefined : () => setProfile({ limits: before })); };
+  const save = (l: Limits) => { const before = lim; setProfile({ limits: { total: l.total, cats: Object.fromEntries(Object.entries(l.cats).filter(x => x[1] > 0)) } }); setEdit(null); say(t('Лимиты сохранены'), () => setProfile({ limits: before })); };
+  const clear = () => { const before = lim; setProfile({ limits: { total: 0, cats: {} } }); setEdit(null); setExtra([]); say(t('Лимиты убраны'), () => setProfile({ limits: before })); };
+  const drop = !empty && <button className="textbtn red" onClick={clear}><Icon n="trash" s={20} />{t('Убрать все лимиты')}</button>;
 
   if (edit) {
     // Показываем только то, на что человек тратит или уже поставил лимит, остальное по кнопке
     const ids = OUT.map(c => c.id).filter(c => c !== 'debt' && c !== 'fee'), near = ids.filter(c => lim.cats[c] || edit.cats[c] || by[c] || norm[c] || extra.includes(c)).sort((a, b) => (norm[b] ?? by[b] ?? 0) - (norm[a] ?? by[a] ?? 0)), rest = ids.filter(c => !near.includes(c));
-    const field = (id: string, v: number, on: (n: number) => void, label: string) => <input id={'lim-' + id} className="field" inputMode="numeric" placeholder={t('нет')} aria-label={label} value={v ? num(v) : ''} onChange={e => on(toNum(e.target.value))} />;
+    const field = (id: string, v: number, on: (n: number) => void, label: string) => <span className="limedit"><input id={'lim-' + id} className="field" inputMode="numeric" placeholder={t('нет')} aria-label={label} value={v ? num(v) : ''} onChange={e => on(toNum(e.target.value))} />
+      {v > 0 && <button className="ico" aria-label={t('Убрать лимит: {0}', label)} onClick={() => on(0)}><Icon n="x" s={16} /></button>}</span>;
     const cats = Object.values(edit.cats).reduce((s, x) => s + x, 0);
     return (
       <>
@@ -38,6 +41,7 @@ export function LimitsScreen() {
           {near.length > 0 && <section className="card stack"><h2>{t('По категориям')}</h2>
             {near.map(c => <div className="limrow" key={c}><CatIcon id={c} s={40} /><label htmlFor={'lim-' + c}>{t(cat(c).name)}<small>{norm[c] ? t('обычно {0}', money(norm[c])) : by[c] ? t('сейчас {0}', money(by[c])) : ''}</small></label>{field(c, edit.cats[c] ?? 0, n => setEdit({ ...edit, cats: { ...edit.cats, [c]: n } }), t(cat(c).name))}</div>)}</section>}
           {rest.length > 0 && <div className="stack"><span className="lab">{t('Добавить категорию')}</span><div className="chips wrap">{rest.map(c => <button key={c} className="chip" onClick={() => setExtra([...extra, c])}><Icon n="plus" s={14} />{t(cat(c).name)}</button>)}</div></div>}
+          {drop}
         </div>
         <div className="bar"><button className="btn" onClick={() => save(edit)}>{t('Сохранить лимиты')}</button></div>
       </>
@@ -67,6 +71,7 @@ export function LimitsScreen() {
           <span className="row"><small className="st">{r.st === 'over' ? t('Превышен на {0}', money(r.v - r.l)) : r.st === 'near' ? t('Использовано {0}%', r.pct) : t('Осталось {0}', money(r.l - r.v))}</small><small>{t('из {0}', money(r.l))}</small></span></span></span></div>
       ))}</section>}
       {!al && <p className="info"><Icon n="info" s={20} /><span>{t('Добавьте общий лимит, и Tiyn посчитает, сколько можно тратить в день.')}</span></p>}
+      {drop}
     </div>
   );
 }
